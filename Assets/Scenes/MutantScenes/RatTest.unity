@@ -131,6 +131,30 @@ PrefabInstance:
       propertyPath: m_Name
       value: Rat Mutant
       objectReference: {fileID: 0}
+    - target: {fileID: 4676574231917419049, guid: a4889edc474d4319824c99bba649fa9c, type: 3}
+      propertyPath: 'patrolPoints.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1676294026}
+    - target: {fileID: 4676574231917419049, guid: a4889edc474d4319824c99bba649fa9c, type: 3}
+      propertyPath: 'patrolPoints.Array.data[1]'
+      value: 
+      objectReference: {fileID: 841979383}
+    - target: {fileID: 4676574231917419049, guid: a4889edc474d4319824c99bba649fa9c, type: 3}
+      propertyPath: 'patrolPoints.Array.data[2]'
+      value: 
+      objectReference: {fileID: 1783322421}
+    - target: {fileID: 4676574231917419049, guid: a4889edc474d4319824c99bba649fa9c, type: 3}
+      propertyPath: 'patrolPoints.Array.data[3]'
+      value: 
+      objectReference: {fileID: 1514431212}
+    - target: {fileID: 4676574231917419049, guid: a4889edc474d4319824c99bba649fa9c, type: 3}
+      propertyPath: 'patrolPoints.Array.data[4]'
+      value: 
+      objectReference: {fileID: 298998297}
+    - target: {fileID: 4676574231917419049, guid: a4889edc474d4319824c99bba649fa9c, type: 3}
+      propertyPath: 'patrolPoints.Array.data[5]'
+      value: 
+      objectReference: {fileID: 1678211621}
     - target: {fileID: 5330526248143830382, guid: a4889edc474d4319824c99bba649fa9c, type: 3}
       propertyPath: m_LocalPosition.x
       value: 1.49804
@@ -1450,37 +1474,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 691216775}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1736937998
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1736937999}
-  m_Layer: 0
-  m_Name: SinglePatrolPoint
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1736937999
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1736937998}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 23.4, y: 1.37, z: 1}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1783322420
 GameObject:
   m_ObjectHideFlags: 0
@@ -1810,6 +1803,5 @@ SceneRoots:
   - {fileID: 1014902515}
   - {fileID: 922401910}
   - {fileID: 1272977331}
-  - {fileID: 1736937999}
   - {fileID: 1429076354}
   - {fileID: 228526757}
