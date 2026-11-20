@@ -12,12 +12,77 @@ PrefabInstance:
       propertyPath: showConeMesh
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6729979933643099939, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6729979933643099939, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -18.38
+      objectReference: {fileID: 0}
     - target: {fileID: 8122762717042905871, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
       propertyPath: m_Name
       value: Rat Mutant
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 2144063137804506192, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8122762717042905871, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
+      insertIndex: 7
+      addedObject: {fileID: 1032149364086959779}
   m_SourcePrefab: {fileID: 100100000, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
+--- !u!1 &6038308444349895190 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8122762717042905871, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
+  m_PrefabInstance: {fileID: 2555150871404380441}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1032149364086959779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6038308444349895190}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98fee2c88e4ff46379f60cbffdda5391, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RatSearchlight
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 0
+  playerMask:
+    serializedVersion: 2
+    m_Bits: 256
+  idleFacingYAngle: 0
+  viewDistance: 10
+  viewAngle: 60
+  eyeHeight: 0
+  coneHeight: -0.96
+  chaseTurnSpeed: 540
+  sweepAngle: 45
+  sweepSpeed: 30
+  timeToSuspicious: 0.3
+  timeToAlert: 0.6
+  suspicionDecayRate: 1
+  maxDetectionMultiplier: 3
+  loseAlertAfter: 3
+  chaseLostGrace: 0.75
+  proximityDetection: 2
+  investigateCount: 3
+  guaranteedStunDist: 3
+  stunDuration: 1
+  stunCooldown: 10
+  stunEffects: {fileID: 0}
+  spotLight: {fileID: 0}
+  soundSource: {fileID: 0}
+  idleSound: {fileID: 0}
+  alertSound: {fileID: 0}
+  stunSound: {fileID: 0}
+  showConeMesh: 1
+  coneMeshFilter: {fileID: 0}
+  coneMeshRenderer: {fileID: 0}
+  canSeePlayer: 0
+  distanceToPlayer: 0

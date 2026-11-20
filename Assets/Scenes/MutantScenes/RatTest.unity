@@ -127,6 +127,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1032149364086959779, guid: a4889edc474d4319824c99bba649fa9c, type: 3}
+      propertyPath: playerMask.m_Bits
+      value: 256
+      objectReference: {fileID: 0}
     - target: {fileID: 1971387321776901634, guid: a4889edc474d4319824c99bba649fa9c, type: 3}
       propertyPath: m_Name
       value: Rat Mutant
