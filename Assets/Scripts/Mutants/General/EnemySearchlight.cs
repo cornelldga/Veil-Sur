@@ -46,7 +46,7 @@ public class EnemySearchlight : MonoBehaviour
     [SerializeField] protected float guaranteedStunDist = 3f; // Stun mutant close-up even if it's not looking
     [SerializeField] protected float stunDuration = 1f; // How long stun lasts
     [SerializeField] protected float stunCooldown = 10f; // Time between stuns
-    [SerializeField] private ParticleSystem stunEffects; // Stun VFX
+    [SerializeField] protected ParticleSystem stunEffects; // Stun VFX
 
     [Header("Visuals")]
     [SerializeField] protected Light spotLight;
@@ -56,7 +56,11 @@ public class EnemySearchlight : MonoBehaviour
     protected Color stunColor = Color.pink;
 
     [Header("Sounds")]
-    [SerializeField] protected AudioSource soundSource;
+    [SerializeField, Range(0f, 1f)]
+    protected float mutantSoundVolume = 1f;
+
+    private AudioManager audioManager;
+    private AudioSource mutantLoop;
     [SerializeField] protected AudioClip idleSound;
     [SerializeField] protected AudioClip alertSound; // TODO
     [SerializeField] protected AudioClip stunSound; // TODO
@@ -98,6 +102,38 @@ public class EnemySearchlight : MonoBehaviour
     protected MutantBillboard billboard; // Null on mutants without 8-direction art
 
 
+
+    protected virtual void OnEnable()
+    {
+        // Start() handles the first initialization.
+        if (audioManager != null)
+        {
+            StartCoroutine(ResumeMutantSoundNextFrame());
+        }
+    }
+
+    private System.Collections.IEnumerator ResumeMutantSoundNextFrame()
+    {
+        yield return null;
+
+        if (isActiveAndEnabled && audioManager != null)
+        {
+            UpdateMutantSound();
+        }
+    }
+
+    protected virtual void OnDisable()
+    {
+        // Use the cached manager so cleanup doesn't create a new singleton.
+        if (audioManager != null)
+        {
+            audioManager.StopLoopAttached(ref mutantLoop);
+        }
+
+        mutantLoop = null;
+    }
+
+
     protected virtual void Start()
     {
         player = GameManager.PlayerInstance.transform;
@@ -116,12 +152,8 @@ public class EnemySearchlight : MonoBehaviour
             directConeMeshFilter.mesh = directConeMesh;
         }
 
-        if (soundSource != null && idleSound != null)
-        {
-            soundSource.clip = idleSound;
-            soundSource.loop = true;
-            soundSource.Play();
-        }
+        audioManager = AudioManager.Instance;
+        UpdateMutantSound();
     }
 
     protected virtual void Update()
@@ -358,6 +390,46 @@ public class EnemySearchlight : MonoBehaviour
     }
 
     /// <summary>
+    /// Helper for updating what soundtrack a mutant should be playing
+    /// </summary>
+    protected void UpdateMutantSound()
+    {
+        if (audioManager == null || !isActiveAndEnabled)
+            return;
+
+        AudioClip clip;
+
+        switch (CurrentState)
+        {
+            case AlertState.Stun:
+                clip = stunSound;
+                break;
+
+            case AlertState.Suspicious:
+            case AlertState.Alert:
+            case AlertState.LookAround:
+                clip = alertSound;
+                break;
+
+            default:
+                clip = idleSound;
+                break;
+        }
+
+        if (clip == null)
+        {
+            clip = idleSound;
+        }
+
+        audioManager.SetLoopAttached(
+            ref mutantLoop,
+            clip,
+            transform,
+            mutantSoundVolume
+        );
+    }
+
+    /// <summary>
     /// Lets another sense (scent, hearing) point the searchlight at a position.
     /// Raises Patrol to Suspicious and pins the meter there. Never escalates to Alert; only sight does.
     /// </summary>
@@ -385,63 +457,26 @@ public class EnemySearchlight : MonoBehaviour
     protected void SetState(AlertState newState)
     {
         if (CurrentState == newState) return;
+
         AlertState previousState = CurrentState;
         CurrentState = newState;
-        
-        switch(newState)
+
+        switch (newState)
         {
             case AlertState.Idle:
             case AlertState.Patrol:
                 sweepTimer = 0f;
-                if (soundSource != null && idleSound != null)
-                {
-                    soundSource.Stop();
-                    soundSource.clip = idleSound;
-                    soundSource.loop = true;
-                    soundSource.Play();
-                }
                 break;
+
             case AlertState.Suspicious:
                 if (previousState != AlertState.LookAround)
                 {
                     timesLookedAround = 0;
                 }
-                if (soundSource != null && alertSound != null)
-                {
-                    soundSource.Stop();
-                    soundSource.clip = alertSound;
-                    soundSource.loop = true;
-                    soundSource.Play();
-                }
-                break;
-            //  case AlertState.LookAround:
-            //     if (soundSource != null && alertSound != null)
-            //     {
-            //         soundSource.Stop();
-            //         soundSource.clip = alertSound;
-            //         soundSource.loop = true;
-            //         soundSource.Play();
-            //     }
-            //     break;  
-            //  case AlertState.Alert:
-            //     if (soundSource != null && alertSound != null)
-            //     {
-            //         soundSource.Stop();
-            //         soundSource.clip = alertSound;
-            //         soundSource.loop = true;
-            //         soundSource.Play();
-            //     }
-            //     break;          
-            case AlertState.Stun:
-                if (soundSource != null && stunSound != null)
-                {
-                    soundSource.Stop();
-                    soundSource.clip = stunSound;
-                    soundSource.loop = true;
-                    soundSource.Play();
-                }
                 break;
         }
+
+        UpdateMutantSound();
     }
 
     /// <summary>
@@ -668,17 +703,7 @@ public class EnemySearchlight : MonoBehaviour
             
         }
         return;
-        if (billboard != null && !billboard.IsShowingFront) return;
-
-        if ((CurrentState == AlertState.Alert || CurrentState == AlertState.Suspicious)
-        && timeSinceLastStun >= stunCooldown + stunDuration)
-        {
-            // Debug.Log("Successful stun!");
-            timeSinceLastStun = 0;
-            SetState(AlertState.Stun);
-            stunEffects.Play();
-            ResetSuspicion();
-        }
+        // if (billboard != null && !billboard.IsShowingFront) return;
     }
 
     /// <summary>

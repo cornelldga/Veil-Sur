@@ -354,7 +354,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: Dog Mutant Variant
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 8703955053834140911, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 6729979933643099939, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}

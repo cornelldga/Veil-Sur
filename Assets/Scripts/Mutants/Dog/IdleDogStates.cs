@@ -82,14 +82,16 @@ public class IdleDogStates : EnemySearchlight
             case AlertState.Stun:
                 if (timeSinceLastStun >= stunDuration)
                 {
-                    if (LastKnownPlayerPosition != null)
+                    stunEffects.Stop();
+                    stunEffects.Clear();
+                    if (hasKnownPlayerPosition)
                     {
                         SetState(AlertState.Suspicious);
                         ReportSense(LastKnownPlayerPosition, Priority.Sight, "Player");
                     }
                     else
                     {
-                        SetState(AlertState.Idle);
+                        SetState(AlertState.Patrol);
                     }
                     
                 }

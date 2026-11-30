@@ -90,7 +90,7 @@ public class OwlSearchlight : EnemySearchlight
     /// </summary>
     /// <param name="position"></param>
     /// <param name="priority"></param>
-    public virtual void ReportSense(Vector3 position, Priority priority)
+    public override void ReportSense(Vector3 position, Priority priority, string source)
     {
         return;
     }
