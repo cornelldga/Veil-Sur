@@ -12,6 +12,7 @@ public class HeartMonitor : MonoBehaviour
     [SerializeField] private float fastestInterval = 0.2f;
     [SerializeField, Range(0f, 1f)] private float quietestVolume = 0.15f;
     [SerializeField, Range(0f, 1f)] private float loudestVolume = 1f;
+    [SerializeField, Range(0.5f, 1f)] private float beepPitch = 0.75f;
 
     private float timeSinceBeep;
     private ProximityVignette vignette;
@@ -39,7 +40,7 @@ public class HeartMonitor : MonoBehaviour
         if (timeSinceBeep >= interval)
         {
             float volume = Mathf.Lerp(quietestVolume, loudestVolume, closeness);
-            AudioManager.Instance.PlayUISFX(beepClip, volume);
+            AudioManager.Instance.PlayUISFX(beepClip, volume, beepPitch);
             vignette.Pulse();
             timeSinceBeep = 0f;
         }
