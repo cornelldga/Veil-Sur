@@ -1,9 +1,19 @@
 fileFormatVersion: 2
-guid: 30fa394b129297746afdf97c6f778993
+guid: eeda7b807d086b7488c6fdc797bc6607
 ModelImporter:
   serializedVersion: 24501
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Wood
+    second: {fileID: 2100000, guid: 81255d1fe2e6499498ca5c6fa7919bc7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Wood_Flesh
+    second: {fileID: 2100000, guid: d9da6f950753752418d3eb6e03ec41ac, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
