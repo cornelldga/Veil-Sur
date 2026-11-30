@@ -18,8 +18,11 @@ public class EnemyMover : MonoBehaviour
 
     [Header("Alert")]
     [SerializeField] protected float chaseSpeed = 5f;
+    [SerializeField] protected float normalAcceleration = 10f;
     [SerializeField] protected float chaseAcceleration = 40f;
-    protected float normalAcceleration;
+    [SerializeField] private float closeChaseDistance = 3f;
+    [SerializeField] private float accelerationBlendEndDistance = 5f;
+   
     protected Transform player;
 
 
@@ -73,7 +76,8 @@ public class EnemyMover : MonoBehaviour
         agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
         searchlight = GetComponent<EnemySearchlight>();
         agent.updateRotation = false;
-        normalAcceleration = agent.acceleration;
+        // normalAcceleration = agent.acceleration;
+        agent.acceleration = normalAcceleration;
     }
 
     protected virtual void Start()
@@ -112,8 +116,39 @@ public class EnemyMover : MonoBehaviour
         }
         agent.isStopped = isTurningToNotice || IsNoticePausing || WaitingForDoor;
 
-        bool chasing = searchlight.CurrentState == EnemySearchlight.AlertState.Alert;
-        agent.acceleration = chasing ? chaseAcceleration : normalAcceleration;
+        // Dog acceleration during chase
+        bool chasing =
+            searchlight.CurrentState == EnemySearchlight.AlertState.Alert;
+
+        float targetAcceleration = normalAcceleration;
+
+        if (chasing && agent.isActiveAndEnabled && agent.isOnNavMesh)
+        {
+            Vector3 target = searchlight.LastKnownPlayerPosition;
+
+            Vector3 toTarget = target - agent.nextPosition;
+            toTarget.y = 0f;
+
+            // Full boost nearby; fade back to normal farther away.
+            float boost = 1f - Mathf.InverseLerp(
+                closeChaseDistance,
+                accelerationBlendEndDistance,
+                toTarget.magnitude
+            );
+
+            // Only boost if the target can be approached directly
+            // across the NavMesh, without going around an obstacle.
+            if (boost > 0f && !agent.Raycast(target, out _))
+            {
+                targetAcceleration = Mathf.Lerp(
+                    normalAcceleration,
+                    chaseAcceleration,
+                    boost
+                );
+            }
+        }
+
+        agent.acceleration = targetAcceleration;
         agent.autoBraking = !chasing;
         
         switch (searchlight.CurrentState)
