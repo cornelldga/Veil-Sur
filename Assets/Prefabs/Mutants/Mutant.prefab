@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7293139369735517431}
   - component: {fileID: 7540953664483107310}
   - component: {fileID: 332271766392276406}
+  - component: {fileID: 4160386811421643409}
   m_Layer: 13
   m_Name: PhotoCollider
   m_TagString: Untagged
@@ -67,6 +68,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhotographableObject
   subjectId: Mutant
+--- !u!114 &4160386811421643409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2022852525865562343}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 0
+  m_Area: 0
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 1
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff
 --- !u!1 &3304592981732152566
 GameObject:
   m_ObjectHideFlags: 0
@@ -5068,6 +5089,7 @@ GameObject:
   - component: {fileID: 7175148255011429168}
   - component: {fileID: 1305415287986317326}
   - component: {fileID: 8703955053834140911}
+  - component: {fileID: 5526907202915867750}
   m_Layer: 10
   m_Name: Mutant
   m_TagString: Mutant
@@ -5229,6 +5251,7 @@ MonoBehaviour:
   chaseLostGrace: 0.75
   proximityDetection: 3.5
   investigateCount: 3
+  guaranteedStunDist: 3
   stunDuration: 2
   stunCooldown: 5
   stunEffects: {fileID: 2981872448535203727}
@@ -5273,6 +5296,8 @@ MonoBehaviour:
   wanderRadius: 1.5
   jumpscareFrames: []
   jumpscareFps: 8
+  jumpscareSound: {fileID: 0}
+  doorCheckHeight: 0.5
 --- !u!54 &1305415287986317326
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -5397,3 +5422,23 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &5526907202915867750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8122762717042905871}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 0
+  m_Area: 0
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 1
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff

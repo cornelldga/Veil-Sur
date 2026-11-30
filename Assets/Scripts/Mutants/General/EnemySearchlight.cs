@@ -524,7 +524,8 @@ public class EnemySearchlight : MonoBehaviour
      a new one */
     public void UpdateLookAroundCounter() 
     {
-        timesLookedAround++;
+        timesLookedAround += investigateCount + 1; // Temp fix to make the mutant not look around
+        // timesLookedAround++;
         // Debug.Log("Times wandered: " + timesLookedAround);
     }
 
