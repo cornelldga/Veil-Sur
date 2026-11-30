@@ -125,6 +125,16 @@ public class EnemySearchlight : MonoBehaviour
 
     protected Vector3 EyePosition => transform.position + Vector3.up * eyeHeight;
     protected Vector3 PlayerHeadPosition => GameManager.PlayerCamera.transform.position;
+    private PlayerState cachedPlayerState;
+    protected bool PlayerHidden
+    {
+        get
+        {
+            if (cachedPlayerState == null && GameManager.PlayerInstance != null)
+                cachedPlayerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
+            return cachedPlayerState != null && cachedPlayerState.GetHidden();
+        }
+    }
 
     protected void SweepSearchlight() // Currently not used
     {
@@ -204,6 +214,11 @@ public class EnemySearchlight : MonoBehaviour
         Vector3 eye = EyePosition;
         Vector3 toPlayer = PlayerHeadPosition - eye;
         distanceToPlayer = toPlayer.magnitude;
+        if (PlayerHidden)
+        {
+            hasLineOfSight = false;
+            return false;
+        }
 
         // The camera sits on top of the player's capsule,
         // so only walls should block the line of sight.
@@ -535,7 +550,7 @@ public class EnemySearchlight : MonoBehaviour
     /// <returns>Whether the player is within proximityDetection distance from this mutant.</returns>
     public bool IsProximityDetected()
     {
-        if (player == null || CurrentState == AlertState.Stun)
+        if (player == null || CurrentState == AlertState.Stun || PlayerHidden)
             return false;
 
         Vector3 toPlayer = PlayerHeadPosition - EyePosition;
