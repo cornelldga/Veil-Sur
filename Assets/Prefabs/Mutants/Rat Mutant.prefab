@@ -26,12 +26,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 2144063137804506192, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
+    - {fileID: 7175148255011429168, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 8122762717042905871, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
-      insertIndex: 7
+      insertIndex: 6
       addedObject: {fileID: 1032149364086959779}
+    - targetCorrespondingSourceObject: {fileID: 8122762717042905871, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 119681011978457614}
   m_SourcePrefab: {fileID: 100100000, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
 --- !u!1 &6038308444349895190 stripped
 GameObject:
@@ -86,3 +90,36 @@ MonoBehaviour:
   coneMeshRenderer: {fileID: 0}
   canSeePlayer: 0
   distanceToPlayer: 0
+--- !u!114 &119681011978457614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6038308444349895190}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e17a1a4ca30d4b6982cef38683a3a2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RatMover
+  idlePosition: {x: 0, y: 0, z: 0}
+  patrolPoints: []
+  patrolSpeed: 2
+  waypointTolerance: 0.3
+  suspiciousSpeed: 3
+  chaseSpeed: 5
+  chaseAcceleration: 40
+  noticePauseDuration: 0
+  noticeTurnSpeed: 360
+  waitTime: 2
+  wanderRadius: 5
+  jumpscareFrames: []
+  jumpscareFps: 8
+  jumpscareSound: {fileID: 0}
+  timeUnderground: 2
+  burrowCooldown: 5
+  emergeRadius: 3
+  emergeAttempts: 10
+  emergeBlockers:
+    serializedVersion: 2
+    m_Bits: 4294967295
