@@ -8,9 +8,6 @@ public class PrinterPlug : MonoBehaviour, Interactable
     [Tooltip("The printer for this plug.")]
     [SerializeField] private Printer printer;
 
-    [Tooltip("Where the plug ends up when plugged in.")]
-    [SerializeField] private Transform pluggedInPos;
-
     [Tooltip("Sound that plays when the plug is plugged in.")]
     [SerializeField] private AudioClip pluggedInSound;
     
@@ -27,7 +24,6 @@ public class PrinterPlug : MonoBehaviour, Interactable
         }
 
         isPluggedIn = true;
-        transform.SetPositionAndRotation(pluggedInPos.position, pluggedInPos.rotation);
 
         if (pluggedInSound != null)
         {

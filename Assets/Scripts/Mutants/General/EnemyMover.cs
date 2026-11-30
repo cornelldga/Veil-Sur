@@ -64,6 +64,16 @@ public class EnemyMover : MonoBehaviour
 
     public bool IsVisitingCage { get; private set; }
     public bool IsWaitingInCage => IsVisitingCage && waitingInCage;
+    private PlayerState cachedPlayerState;
+    private bool PlayerHidden
+    {
+        get
+        {
+            if (cachedPlayerState == null && GameManager.PlayerInstance != null)
+                cachedPlayerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
+            return cachedPlayerState != null && cachedPlayerState.GetHidden();
+        }
+    }
 
     protected void Awake()
     {
@@ -82,8 +92,12 @@ public class EnemyMover : MonoBehaviour
 
     protected virtual void Update()
     {
+        // A hidden player can't be caught. Also clears a stale flag in case OnTriggerExit
+        // never fires when the CharacterController is disabled.
+        if (PlayerHidden) isCollidingPlayer = false;
+
         // Kill player if they're colliding with mutant after stun expires
-        if (isCollidingPlayer && 
+        if (isCollidingPlayer && !PlayerHidden &&
         searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
         {
             GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
@@ -314,7 +328,7 @@ public class EnemyMover : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             isCollidingPlayer = true;
-            if (searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
+            if (!PlayerHidden && searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
             {
                 GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
             }
