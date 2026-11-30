@@ -229,6 +229,8 @@ public class EnemyMover : MonoBehaviour
             path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) return false;
 
         if (!agent.SetPath(path)) return false;
+        searchlight.ReportSense(target, Priority.Event, "Ball");
+        
         cageOriginalAvoidance = agent.obstacleAvoidanceType;
         agent.obstacleAvoidanceType = UnityEngine.AI.ObstacleAvoidanceType.NoObstacleAvoidance;
         agent.autoBraking = true;
@@ -451,7 +453,8 @@ public class EnemyMover : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             isCollidingPlayer = true;
-            if (!PlayerHidden && searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
+            if (!PlayerHidden && searchlight.CurrentState != EnemySearchlight.AlertState.Stun
+            && !waitingInCage)
             {
                 GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
             }

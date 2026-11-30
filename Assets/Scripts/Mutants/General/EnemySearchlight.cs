@@ -3,7 +3,7 @@ using UnityEngine;
 /// This class handles state changes for enemy AI.
 /// </summary>
 /// 
-public enum Priority {Sight = 0, Sound = 1, Smell = 2, None = 999}
+public enum Priority {Event = -1, Sight = 0, Sound = 1, Smell = 2, None = 999}
 public class EnemySearchlight : MonoBehaviour
 {
     public enum AlertState { Idle, Patrol, Suspicious, Alert, LookAround, Stun }
@@ -451,7 +451,7 @@ public class EnemySearchlight : MonoBehaviour
         detectionMeter = Mathf.Max(detectionMeter, timeToSuspicious);
         SetState(AlertState.Suspicious);
         currentPriority = priority;
-        // Debug.Log("Now investigating " + position + " at priority " + priority);
+        Debug.Log("Now investigating " + position + " at priority " + priority);
     }
 
     protected void SetState(AlertState newState)
