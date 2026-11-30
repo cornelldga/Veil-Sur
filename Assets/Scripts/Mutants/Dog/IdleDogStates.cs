@@ -27,7 +27,7 @@ public class IdleDogStates : EnemySearchlight
             lastSeenTimer = 0f;
             LastKnownPlayerPosition = player.position;
             float proximity = Mathf.Clamp01(1f - distanceToPlayer / viewDistance);
-            float multiplier = 1f + proximity * (maxDetectionMultiplier - 1f);
+            float multiplier = 1f + proximity * (maxProximityDetectionMultiplier - 1f);
 
             detectionMeter += Time.deltaTime * multiplier;
         }

@@ -19,6 +19,7 @@ public class EnemySearchlight : MonoBehaviour
     [Header("Vision Cone")]
     [SerializeField] protected float viewDistance = 10f;
     [SerializeField] protected float viewAngle = 60f;      // cone angle
+    [SerializeField] protected float directViewAngle = 20f;
     [SerializeField] protected float eyeHeight;     // raycast origin offset up from pivot
     [SerializeField] protected float coneHeight = -0.96f; // cone mesh offset up from pivot, kept near the floor
     [SerializeField] protected float chaseTurnSpeed = 540f;
@@ -28,10 +29,11 @@ public class EnemySearchlight : MonoBehaviour
     [SerializeField] protected float sweepSpeed = 30f;
 
     [Header("Detection Timing")]
-    [SerializeField] protected float timeToSuspicious = 0.3f;
-    [SerializeField] protected float timeToAlert = 0.6f;   
+    [SerializeField] protected float timeToSuspicious = 1f;
+    [SerializeField] protected float timeToAlert = 2f;   
     [SerializeField] protected float suspicionDecayRate = 1f; 
-    [SerializeField] protected float maxDetectionMultiplier = 3f; 
+    [SerializeField] protected float directSightMultiplier = 3f;
+    [SerializeField] protected float maxProximityDetectionMultiplier = 3f; 
     [SerializeField] protected float loseAlertAfter = 3f; 
     [SerializeField] protected float chaseLostGrace = 0.75f;
     
@@ -62,10 +64,14 @@ public class EnemySearchlight : MonoBehaviour
     [Header("Cone Mesh (visible in Game view)")]
     [SerializeField] protected bool showConeMesh = true;
     [SerializeField] protected MeshFilter coneMeshFilter;   // child object's MeshFilter
+    [SerializeField] protected MeshFilter directConeMeshFilter;   // child object's MeshFilter
     [SerializeField] protected MeshRenderer coneMeshRenderer;
+    [SerializeField] protected MeshRenderer directConeMeshRenderer;
     protected int coneRayCount = 24; // resolution of the cone edge
-    protected float coneAlpha = 0.35f;
+    protected float coneAlpha = 0.3f;
+    protected float directConeAlpha = 0.75f;
     protected Mesh coneMesh;
+    protected Mesh directConeMesh;
 
     [Header("Public Fields")]
     public AlertState CurrentState { get; protected set; } = AlertState.Patrol;
@@ -85,6 +91,9 @@ public class EnemySearchlight : MonoBehaviour
     protected bool hasKnownPlayerPosition = false;
     protected Priority currentPriority = Priority.None;
 
+    // Faster detection in direct LOS (vs. periphery)
+    protected bool canSeeDirectly = false;
+
     protected Vector3 lastPosition; // Used to determine where to face while moving
     protected MutantBillboard billboard; // Null on mutants without 8-direction art
 
@@ -103,6 +112,8 @@ public class EnemySearchlight : MonoBehaviour
         {
             coneMesh = new Mesh { name = "VisionCone" };
             coneMeshFilter.mesh = coneMesh;
+            directConeMesh = new Mesh { name = "DirectVisionCone" };
+            directConeMeshFilter.mesh = directConeMesh;
         }
 
         if (soundSource != null && idleSound != null)
@@ -121,6 +132,7 @@ public class EnemySearchlight : MonoBehaviour
         UpdateAlertState(canSeePlayer);
         UpdateVisual();
         DrawConeMesh();
+        DrawDirectConeMesh();
     }
 
     protected Vector3 EyePosition => transform.position + Vector3.up * eyeHeight;
@@ -196,6 +208,7 @@ public class EnemySearchlight : MonoBehaviour
 
     protected bool CanSeePlayer()
     {
+        canSeeDirectly = false;
         if (player == null)
         {
             return false;
@@ -229,6 +242,11 @@ public class EnemySearchlight : MonoBehaviour
         {
             return false;
         }
+        
+        if (angleToPlayer <= directViewAngle * 0.5f)
+        {
+            canSeeDirectly = true;
+        }
 
         LastKnownPlayerPosition = player.position;
         hasKnownPlayerPosition = true;
@@ -248,9 +266,9 @@ public class EnemySearchlight : MonoBehaviour
             LastKnownPlayerPosition = player.position;
 
             float proximity = Mathf.Clamp01(1f - distanceToPlayer / viewDistance);
-            float multiplier = 1f + proximity * (maxDetectionMultiplier - 1f);
-
-            detectionMeter += Time.deltaTime * multiplier;
+            float proximityMultiplier = 1f + proximity * (maxProximityDetectionMultiplier - 1f);
+            float directLOSMultiplier = canSeeDirectly ? directSightMultiplier : 1f; 
+            detectionMeter += Time.deltaTime * proximityMultiplier * directLOSMultiplier;
         }
         else
         {
@@ -450,7 +468,13 @@ public class EnemySearchlight : MonoBehaviour
             Vector3 dir = Quaternion.AngleAxis(angle, Vector3.up) * transform.forward;
 
             float dist = viewDistance;
-            if (Physics.Raycast(eyeWorld, dir, out RaycastHit hit, viewDistance, obstacleMask))
+            if (Physics.Raycast(
+                eyeWorld,
+                dir,
+                out RaycastHit hit,
+                viewDistance,
+                obstacleMask,
+                QueryTriggerInteraction.Ignore))
             {
                 dist = hit.distance;
             }
@@ -479,6 +503,64 @@ public class EnemySearchlight : MonoBehaviour
             coneMeshRenderer.material.color = c;
         }
     }
+    protected void DrawDirectConeMesh()
+    {
+        if (!showConeMesh || directConeMesh == null) return;
+
+        Vector3[] vertices = new Vector3[coneRayCount + 2];
+        int[] triangles = new int[coneRayCount * 3];
+        // Vector3 eyeLocal = Vector3.up * eyeHeight;
+        // vertices[0] = eyeLocal;
+        Vector3 eyeWorld = EyePosition;
+        // Rays start at the eyes so low walls don't cut the cone; the mesh is drawn lower, at coneHeight.
+        Vector3 eyeToCone = Vector3.up * (coneHeight - eyeHeight + 0.01f);
+        vertices[0] = directConeMeshFilter.transform.InverseTransformPoint(eyeWorld + eyeToCone);
+
+        float startAngle = -directViewAngle * 0.5f;
+        float angleStep = directViewAngle / coneRayCount;
+
+        for (int i = 0; i <= coneRayCount; i++)
+        {
+            float angle = startAngle + angleStep * i;
+            Vector3 dir = Quaternion.AngleAxis(angle, Vector3.up) * transform.forward;
+
+            float dist = viewDistance;
+            if (Physics.Raycast(
+                eyeWorld,
+                dir,
+                out RaycastHit hit,
+                viewDistance,
+                obstacleMask,
+                QueryTriggerInteraction.Ignore))
+            {
+                dist = hit.distance;
+            }
+            Vector3 worldPoint = eyeWorld + dir * dist + eyeToCone;
+            vertices[i + 1] =
+                directConeMeshFilter.transform.InverseTransformPoint(worldPoint);        
+        }
+
+        for (int i = 0; i < coneRayCount; i++)
+        {
+            triangles[i * 3] = 0;
+            triangles[i * 3 + 1] = i + 1;
+            triangles[i * 3 + 2] = i + 2;
+        }
+
+        directConeMesh.Clear();
+        directConeMesh.vertices = vertices;
+        directConeMesh.triangles = triangles;
+        directConeMesh.RecalculateNormals();
+        directConeMesh.RecalculateBounds();
+
+        if (directConeMeshRenderer != null)
+        {
+            Color c = GetDetectionColor();
+            c.a = directConeAlpha;
+            directConeMeshRenderer.material.color = c;
+        }
+    }
+
 
     // Chat helped make the cone color stuff prettier
     protected virtual Color GetDetectionColor()
