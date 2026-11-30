@@ -7,6 +7,9 @@ using UnityEngine;
 /// </summary>
 public class Printer : MonoBehaviour, Interactable
 {
+    [Header("Printer Models")]
+    [SerializeField] private GameObject unpluggedPrinter;
+    [SerializeField] private GameObject pluggedPrinter;
     [Header("Printer Settings")]
     [Tooltip("The page that is printed.")]
     [SerializeField] private GameObject page;
@@ -40,6 +43,9 @@ public class Printer : MonoBehaviour, Interactable
     private void Start()
     {
         page.SetActive(false);
+
+        unpluggedPrinter.SetActive(true);
+        pluggedPrinter.SetActive(false);
     }
 
     /// <summary>
@@ -53,6 +59,9 @@ public class Printer : MonoBehaviour, Interactable
         }
 
         isPluggedIn = true;
+
+        unpluggedPrinter.SetActive(false);
+        pluggedPrinter.SetActive(true);
 
         if (startSound != null)
         {
