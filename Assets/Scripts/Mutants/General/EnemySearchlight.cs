@@ -560,8 +560,8 @@ public class EnemySearchlight : MonoBehaviour
     /// </summary>
     public void Stun()
     {
-        if ((canSeePlayer || distanceToPlayer <= guaranteedStunDist) 
-        && timeSinceLastStun >= stunCooldown + stunDuration)
+        if ((canSeePlayer || distanceToPlayer <= guaranteedStunDist)) 
+        // && timeSinceLastStun >= stunCooldown + stunDuration)
         {
             // Debug.Log("Successful stun!");
             timeSinceLastStun = 0;
