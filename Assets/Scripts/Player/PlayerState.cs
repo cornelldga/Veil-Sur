@@ -18,6 +18,17 @@ public class PlayerState : MonoBehaviour
     private string openDocSubjectId = "";
     private Interactable lookTarget;
 
+    private bool isHidden = false;
+    public bool GetHidden()
+    {
+        return isHidden;
+    }
+
+    public void SetHidden(bool value)
+    {
+        isHidden = value;
+    }
+
     public bool GetCrouching()
     {
         return isCrouching;

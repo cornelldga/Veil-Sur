@@ -7,6 +7,13 @@ using UnityEngine;
 /// </summary>
 public class Printer : MonoBehaviour, Interactable
 {
+    [Header("Printer Models")]
+    [Tooltip("The printer model shown while the printer is unplugged.")]
+    [SerializeField] private GameObject unpluggedPrinter;
+
+    [Tooltip("The printer model shown once the printer is plugged in.")]
+    [SerializeField] private GameObject pluggedPrinter;
+
     [Header("Printer Settings")]
     [Tooltip("The page that is printed.")]
     [SerializeField] private GameObject page;
@@ -35,15 +42,18 @@ public class Printer : MonoBehaviour, Interactable
 
 
     /// <summary>
-    /// Hides the page.
+    /// Hides the page and shows the unplugged printer model instead of the plugged one.
     /// </summary>
     private void Start()
     {
         page.SetActive(false);
+
+        unpluggedPrinter.SetActive(true);
+        pluggedPrinter.SetActive(false);
     }
 
     /// <summary>
-    /// Called when the printer is plugged in and turns the printer on. If the printer is already on, it does notihng.
+    /// Called when the printer is plugged in and turns the printer on. If the printer is already on, it does nothing.
     /// </summary>
     public void TurnOn()
     {
@@ -53,6 +63,9 @@ public class Printer : MonoBehaviour, Interactable
         }
 
         isPluggedIn = true;
+
+        unpluggedPrinter.SetActive(false);
+        pluggedPrinter.SetActive(true);
 
         if (startSound != null)
         {

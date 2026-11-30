@@ -69,7 +69,23 @@ public class EnemyMover : MonoBehaviour
 
     protected bool isCollidingPlayer = false;
 
-    
+
+    protected bool waitingInCage;
+    protected UnityEngine.AI.ObstacleAvoidanceType cageOriginalAvoidance;
+
+    public bool IsVisitingCage { get; private set; }
+    public bool IsWaitingInCage => IsVisitingCage && waitingInCage;
+    protected PlayerState cachedPlayerState;
+    protected bool PlayerHidden
+    {
+        get
+        {
+            if (cachedPlayerState == null && GameManager.PlayerInstance != null)
+                cachedPlayerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
+            return cachedPlayerState != null && cachedPlayerState.GetHidden();
+        }
+    }
+
 
     protected void Awake()
     {
@@ -89,12 +105,18 @@ public class EnemyMover : MonoBehaviour
 
     protected virtual void Update()
     {
+        // A hidden player can't be caught. Also clears a stale flag in case OnTriggerExit
+        // never fires when the CharacterController is disabled.
+        if (PlayerHidden) isCollidingPlayer = false;
+
         // Kill player if they're colliding with mutant after stun expires
-        if (isCollidingPlayer && 
+        if (isCollidingPlayer && !PlayerHidden &&
         searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
         {
             GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
         }
+
+        if (UpdateCageVisit()) return;
 
         EnemySearchlight.AlertState state = searchlight.CurrentState;
         // LookAround counts as patrolling here 
@@ -192,6 +214,57 @@ public class EnemyMover : MonoBehaviour
         }
 
         reachedDestination = !agent.pathPending && agent.remainingDistance <= waypointTolerance;
+    }
+
+    /// <summary>
+    /// Walks into a cage and waits there before going back to normal
+    /// </summary>
+    public bool VisitCage(Vector3 target)
+    {
+        if (IsVisitingCage || !agent.isActiveAndEnabled || !agent.isOnNavMesh) return false;
+        if (!UnityEngine.AI.NavMesh.SamplePosition(target, out var hit, 0.35f, agent.areaMask)) return false;
+
+        var path = new UnityEngine.AI.NavMeshPath();
+        if (!agent.CalculatePath(hit.position, path) ||
+            path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) return false;
+
+        if (!agent.SetPath(path)) return false;
+        cageOriginalAvoidance = agent.obstacleAvoidanceType;
+        agent.obstacleAvoidanceType = UnityEngine.AI.ObstacleAvoidanceType.NoObstacleAvoidance;
+        agent.autoBraking = true;
+        agent.isStopped = false;
+        IsVisitingCage = true;
+        reachedDestination = false;
+        isTurningToNotice = false;
+        noticePauseUntil = 0f;
+        waitingInCage = false;
+        return true;
+    }
+
+    protected bool UpdateCageVisit()
+    {
+        if (!IsVisitingCage) return false;
+
+        if (IsWaitingInCage) return true;
+
+        agent.speed = searchlight.CurrentState == EnemySearchlight.AlertState.Stun ? 0f : suspiciousSpeed;
+
+        if (!agent.pathPending && agent.hasPath &&
+            agent.pathStatus == UnityEngine.AI.NavMeshPathStatus.PathComplete &&
+            agent.remainingDistance <= Mathf.Max(agent.stoppingDistance, 0.1f))
+        {
+            waitingInCage = true;
+            agent.isStopped = true;
+        }
+
+        return true;
+    }
+
+    public void EndCageVisit()
+    {
+        IsVisitingCage = false;
+        agent.isStopped = false;
+        agent.obstacleAvoidanceType = cageOriginalAvoidance;
     }
 
     protected void Patrol()
@@ -369,7 +442,7 @@ public class EnemyMover : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             isCollidingPlayer = true;
-            if (searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
+            if (!PlayerHidden && searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
             {
                 GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
             }
