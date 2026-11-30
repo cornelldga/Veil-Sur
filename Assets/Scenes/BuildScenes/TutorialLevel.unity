@@ -28206,6 +28206,10 @@ PrefabInstance:
       value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 914365772190382192, guid: 809b2508d0bbd3e4f9f781fff6c1c38e, type: 3}
+      propertyPath: m_margin.z
+      value: -181.61945
+      objectReference: {fileID: 0}
+    - target: {fileID: 914365772190382192, guid: 809b2508d0bbd3e4f9f781fff6c1c38e, type: 3}
       propertyPath: m_fontAsset
       value: 
       objectReference: {fileID: 11400000, guid: 64f1b142cdade8c4f87b233067639cab, type: 2}
@@ -31005,7 +31009,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: dfab45b29b8024b9299a2c210ed5db9d, type: 2}
+  - {fileID: 2100000, guid: 2102e8341e3fb4c1eb05d01259bb9307, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
