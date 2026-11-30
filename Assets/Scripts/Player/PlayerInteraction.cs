@@ -71,7 +71,7 @@ public class PlayerInteraction : MonoBehaviour
     /// </summary>
     private void Update()
     {
-        if (playerState.GetPhotoMode() || playerState.GetNotebookOpen())
+        if (playerState.GetPhotoMode() || playerState.GetNotebookOpen() || playerState.GetHidden())
         {
             // Don't show 'E to Interact' when Camera is on or Notebook is open
             UIManager.Instance.ShowInteractPrompt(false);
