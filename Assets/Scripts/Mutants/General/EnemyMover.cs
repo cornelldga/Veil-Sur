@@ -395,6 +395,15 @@ public class EnemyMover : MonoBehaviour
         Vector3 heightOffset = Vector3.up * doorCheckHeight;
 
         Vector3 start = agent.nextPosition + heightOffset;
+
+        // A dog already inside the passage volume must also wait.
+        Vector3 closestPoint = doorCollider.ClosestPoint(start);
+
+        if ((closestPoint - start).sqrMagnitude < 0.000001f)
+        {
+            return true;
+        }
+
         Vector3 end = agent.steeringTarget + heightOffset;
 
         Vector3 direction = end - start;
