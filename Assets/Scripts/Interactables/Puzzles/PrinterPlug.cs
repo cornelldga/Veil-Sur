@@ -10,7 +10,7 @@ public class PrinterPlug : MonoBehaviour, Interactable
 
     [Tooltip("Sound that plays when the plug is plugged in.")]
     [SerializeField] private AudioClip pluggedInSound;
-
+    
     private bool isPluggedIn;
 
     /// <summary>
@@ -27,8 +27,7 @@ public class PrinterPlug : MonoBehaviour, Interactable
 
         if (pluggedInSound != null)
         {
-            AudioManager.Instance.PlaySfxAtPosition(
-                pluggedInSound, transform.position);
+            AudioManager.Instance.PlaySfxAtPosition(pluggedInSound, transform.position);
         }
 
         printer.TurnOn();
