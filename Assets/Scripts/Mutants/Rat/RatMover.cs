@@ -30,6 +30,7 @@ public class RatMover : EnemyMover
     private Vector3 burrowPosition;
     private float surfaceTime;
     private float canBurrowAfter;
+    private float lastHandledSoundTime = float.NegativeInfinity;
 
     public bool IsUnderground { get; private set; }
 
@@ -55,10 +56,18 @@ public class RatMover : EnemyMover
             return;
         }
 
-        if (hearing.LatestPlayerSoundTime >= canBurrowAfter)
+        if (hearing.LatestPlayerSoundTime > lastHandledSoundTime)
         {
-            Burrow();
-            return;
+            lastHandledSoundTime = hearing.LatestPlayerSoundTime;
+
+            if (Time.time >= canBurrowAfter)
+            {
+                Burrow();
+                return;
+            }
+
+            // Still on burrow cooldown, so walk to the sound instead.
+            hearing.Investigate(hearing.LatestPlayerSound);
         }
 
         base.Update();
@@ -103,6 +112,7 @@ public class RatMover : EnemyMover
 
         IsUnderground = false;
         canBurrowAfter = Time.time + burrowCooldown;
+        hearing.SearchAround(hearing.LatestPlayerSound);
     }
 
     /// <summary>

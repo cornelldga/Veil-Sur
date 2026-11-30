@@ -10,7 +10,9 @@ public class RatSearchlight : EnemySearchlight
     public float LatestPlayerSoundTime { get; private set; } = float.NegativeInfinity;
     public Vector3 PlayerSoundVelocity { get; private set; }
 
-    private bool HasHeardPlayer => !float.IsNegativeInfinity(LatestPlayerSoundTime);
+    private EnemyMover mover;
+
+    private bool HasHeardPlayer =>!float.IsNegativeInfinity(LatestPlayerSoundTime);
 
     /// <summary>
     /// Caches the player. Skips the base setup for the cone, stun effects, and idle sound.
@@ -18,14 +20,46 @@ public class RatSearchlight : EnemySearchlight
     protected override void Start()
     {
         player = GameManager.PlayerInstance.transform;
+        mover = GetComponent<EnemyMover>();
     }
 
     /// <summary>
-    /// Tracks distance to the player for the heart monitor. No sight check.
+    /// Tracks distance to the player for the heart monitor, and moves between walking to a
+    /// sound, searching around it, and patrolling. No sight check.
     /// </summary>
     protected override void Update()
     {
         distanceToPlayer = Vector3.Distance(transform.position, player.position);
+
+        if (CurrentState == AlertState.Suspicious && mover.ReachedDestination())
+        {
+            SearchAround(LastKnownPlayerPosition);
+        }
+        else if (CurrentState == AlertState.LookAround && timesLookedAround >= investigateCount)
+        {
+            SetState(AlertState.Patrol);
+        }
+    }
+
+    /// <summary>
+    /// Walks to a sound on the NavMesh.
+    /// </summary>
+    /// <param name="soundPosition">Where the sound came from.</param>
+    public void Investigate(Vector3 soundPosition)
+    {
+        LastKnownPlayerPosition = soundPosition;
+        SetState(AlertState.Suspicious);
+    }
+
+    /// <summary>
+    /// Wanders to random spots around a sound before going back to patrol.
+    /// </summary>
+    /// <param name="soundPosition">Center of the search.</param>
+    public void SearchAround(Vector3 soundPosition)
+    {
+        LastKnownPlayerPosition = soundPosition;
+        SetState(AlertState.LookAround);
+        mover.StartLookAround();
     }
 
     /// <summary>
