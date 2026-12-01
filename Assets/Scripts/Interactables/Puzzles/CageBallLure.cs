@@ -10,7 +10,7 @@ public class CageBallLure : MonoBehaviour
 {
     [SerializeField] private Transform[] insideTargets;
     [SerializeField] private GameObject doorwayBlocker;
-    [SerializeField] private float staySeconds = 3f;
+    [SerializeField] private float staySeconds = 6f;
 
     private TennisBall lastBall;
     private bool luring;
