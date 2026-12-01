@@ -255,7 +255,9 @@ public class TutorialManager : MonoBehaviour
             hasQuestions = true;
             if (!slot.AllPhotoSlotsFilled) return false;
         }
-        return hasQuestions;
+        return hasQuestions && UIManager.Instance.Notebook.QuestionSlots.Any(slot =>
+            slot != null && slot.isActiveAndEnabled && slot.Definition != null &&
+            slot.Photo != null && slot.Photo.HasSubject(Photo.DocumentScanSubjectId) && slot.Definition.CheckAnswer());
     }
 
     /// <summary>
@@ -291,7 +293,8 @@ public class TutorialManager : MonoBehaviour
             case 14: return controls.PlayerMovement.Interact.WasPerformedThisFrame() && UIManager.Instance.interact.gameObject.activeSelf &&
                 playerState.GetLookTarget() is PlantInteraction;
             case 15: return playerState.GetDocOpen();
-            case 16: return playerState.GetDocOpen() && PhotoStorage.Instance.GetTotalOwnedPhotoCount() > photoCountAtStepStart;
+            case 16: return playerState.GetDocOpen() && PhotoStorage.Instance.Photos.Any(photo =>
+                photo != null && photo.HasSubject(Photo.DocumentScanSubjectId) && photo.HasSubject(playerState.GetOpenDocSubjectId()));
             case 17: return state == GameManager.GameState.NOTEBOOK;
             case 18: return AllQuestionSlotsFilled();
             case 19: return uploadClicked;

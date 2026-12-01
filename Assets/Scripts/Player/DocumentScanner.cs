@@ -98,7 +98,7 @@ public class DocumentScanner : MonoBehaviour
                 Destroy(scan);
                 yield break;
             }
-            PhotoStorage.Instance.CreatePhoto(scan, subjectId);
+            PhotoStorage.Instance.CreatePhoto(scan, Photo.DocumentScanPrefix + subjectId);
 
             // Wait until end of scan animation before letting player scan again
             if (scanVisual != null) {
