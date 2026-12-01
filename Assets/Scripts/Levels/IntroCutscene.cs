@@ -33,11 +33,15 @@ public class IntroCutscene : MonoBehaviour
             Leave();
     }
 
-    // Skip and the video ending can land on the same frame, so only load once.
+    /// <summary>
+    /// Loads the next scene through GameManager.StartFresh, so that scene's own GameManager
+    /// (and the level UI nested in it, e.g. the tutorial prompts) takes over.
+    /// Skip and the video ending can land on the same frame, so only load once.
+    /// </summary>
     private void Leave()
     {
         if (isLeaving) return;
         isLeaving = true;
-        GameManager.Instance.GoToLevel(nextSceneName);
+        GameManager.Instance.StartFresh(nextSceneName);
     }
 }

@@ -281,6 +281,22 @@ public class GameManager : MonoBehaviour
         HandleSceneMusic(SceneManager.GetActiveScene().name);
     }
 
+    /// <summary>
+    /// Loads a scene after discarding this GameManager, so the new scene's own GameManager
+    /// takes over exactly as if that scene had been the first one run. Only for leaving the
+    /// intro cutscene: anything stored on this GameManager is lost, so the elevator keeps
+    /// using PreloadScene.
+    /// </summary>
+    /// <param name="sceneName">the scene to load, which must be in Build Settings</param>
+    public void StartFresh(string sceneName)
+    {
+        // The new GameManager starts unpaused without calling SetState, so undo a pause here
+        Time.timeScale = 1f;
+        Instance = null;
+        Destroy(gameObject);
+        SceneManager.LoadScene(sceneName);
+    }
+
     public async void GoToLevel(string sceneName)
     {
         await LoadSceneAsync(sceneName);

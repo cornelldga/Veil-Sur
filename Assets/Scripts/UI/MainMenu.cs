@@ -10,12 +10,11 @@ using UnityEngine.SceneManagement;
 public class MainMenu : UIScreen
 {
     /// <summary>
-    /// Loads the scene you want to start teh game on.
+    /// Starts the game on the intro cutscene, which then loads the tutorial.
     /// </summary>
     public void PlayGame()
     {
-        // TODO: Load "IntroCutscene" here once the real cutscene exists
-        GameManager.Instance.GoToLevel("TutorialLevel");
+        GameManager.Instance.GoToLevel("IntroCutscene");
 
     }
     
