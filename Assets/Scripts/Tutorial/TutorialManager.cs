@@ -122,9 +122,6 @@ public class TutorialManager : MonoBehaviour
     private bool uploadClicked;
     private PlayerState playerState;
 
-    [Tooltip("y position the tutorial prompt moves to when notebook open")]
-    [SerializeField] private float notebookOpenY = 350f;
-
     /// <summary>
     /// how other scripts can reach the tutorial (null in levels without one)
     /// </summary>
@@ -336,9 +333,8 @@ public class TutorialManager : MonoBehaviour
         // Opening the notebook moves it to the top of the canvas (NotebookController), which would cover the prompt, so stay above it.
         if (notebookOpen && transform.parent != null && transform.GetSiblingIndex() != transform.parent.childCount - 1)
             transform.SetAsLastSibling();
-        float y = notebookOpen ? notebookOpenY : basePosition.y;
         float offset = Mathf.Sin(Time.unscaledTime * moveSpeed * Mathf.PI * 2f) * amplitude;
-        promptRect.anchoredPosition = new Vector2(basePosition.x, y) + new Vector2(0f, offset);
+        promptRect.anchoredPosition = new Vector2(basePosition.x, basePosition.y) + new Vector2(0f, offset);
     }
 
 }
