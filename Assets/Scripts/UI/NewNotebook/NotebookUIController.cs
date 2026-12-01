@@ -161,7 +161,7 @@ public class NotebookUIController : SoundEvent
 
         ClearLevel();
         for (int i = 0; i < pages.Length; i++) pages[i].startQuestions = level.GetStartQuestions(i);
-        Initialize();
+        Initialize(level.StartingPuzzles);
     }
 
     private void ClearLevel()
@@ -177,9 +177,9 @@ public class NotebookUIController : SoundEvent
         }
     }
 
-    private void Initialize()
+    private void Initialize(IReadOnlyList<PuzzleInteractable> startingPuzzles)
     {
-        RegisterPrerequisites();
+        RegisterPrerequisites(startingPuzzles);
 
         foreach (var page in pages)
         {
@@ -198,7 +198,7 @@ public class NotebookUIController : SoundEvent
         ShowPage(0);
     }
 
-    private void RegisterPrerequisites()
+    private void RegisterPrerequisites(IReadOnlyList<PuzzleInteractable> startingPuzzles)
     {
         var visited = new HashSet<QuestionDefinition>();
         // Explicit starting-page assignments take precedence over inherited ownership.
@@ -207,6 +207,9 @@ public class NotebookUIController : SoundEvent
                 questionPages.TryAdd(question, page);
 
         var questionsToVisit = new Stack<QuestionDefinition>(pages.SelectMany(page => page.startQuestions).Reverse());
+        foreach (var puzzle in startingPuzzles)
+            if (puzzle != null) RegisterPuzzle(puzzle, pages[0]);
+
         while (questionsToVisit.Count > 0)
         {
             var question = questionsToVisit.Pop();
@@ -223,15 +226,20 @@ public class NotebookUIController : SoundEvent
             foreach (var puzzle in question.FuturePuzzles)
             {
                 puzzle.IncreaseQuestionsRemaining();
-                if (!puzzles.Add(puzzle)) continue;
+                RegisterPuzzle(puzzle, page);
+            }
+        }
 
-                puzzle.Interacted += OnPuzzleInteracted;
-                foreach (var futureQuestion in puzzle.FutureQuestions)
-                {
-                    futureQuestion.RegisterPrerequisite(puzzle);
-                    questionPages.TryAdd(futureQuestion, page);
-                    questionsToVisit.Push(futureQuestion);
-                }
+        void RegisterPuzzle(PuzzleInteractable puzzle, NotebookPage page)
+        {
+            if (!puzzles.Add(puzzle)) return;
+
+            puzzle.Interacted += OnPuzzleInteracted;
+            foreach (var futureQuestion in puzzle.FutureQuestions)
+            {
+                futureQuestion.RegisterPrerequisite(puzzle);
+                questionPages.TryAdd(futureQuestion, page);
+                questionsToVisit.Push(futureQuestion);
             }
         }
     }

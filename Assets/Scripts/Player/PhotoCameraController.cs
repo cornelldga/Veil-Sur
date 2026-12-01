@@ -300,7 +300,7 @@ public class PhotoCameraController : SoundEvent
 
             Debug.DrawLine(centerRay.origin, centerHit.point, Color.cyan, 5f, false);
 
-            if (centeredSubject != null)
+            if (centeredSubject != null && centeredSubject.isActiveAndEnabled)
             {
                 return centeredSubject.SubjectId;
             }
