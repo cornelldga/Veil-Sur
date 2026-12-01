@@ -19,8 +19,10 @@ public class LevelOneTooltip : MonoBehaviour
 
         TMP_Text promptText = GetComponent<TMP_Text>();
         promptText.enabled = false;
-        // wait until dialogue manager done
+        // wait for both the elevator arrival and the opening dialogue
         yield return null;
+        var introduction = FindFirstObjectByType<LevelOneDialogue>();
+        yield return new WaitUntil(() => introduction == null || !introduction.OpeningDialoguePending);
         yield return new WaitUntil(() => DialogueManager.Instance == null || !DialogueManager.Instance.IsDialogueActive);
         promptText.enabled = true;
 
