@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Video;
@@ -7,8 +6,8 @@ public class IntroCutscene : MonoBehaviour
 {
     [SerializeField] private VideoPlayer videoPlayer;
     [SerializeField] private string nextSceneName = "TutorialLevel";
-    [Tooltip("Optional \"Press Enter or Space to skip\" text. Fades in to the opacity set on its color once the video starts.")]
-    [SerializeField] private TMP_Text skipHint;
+    [Tooltip("Optional CanvasGroup on the \"Press Enter or Space to skip\" box (background + text). Fades in to its starting alpha once the video starts.")]
+    [SerializeField] private CanvasGroup skipHint;
 
     private bool isLeaving;
     // Seconds after the video starts before the skip hint fades in, and how long the fade takes
