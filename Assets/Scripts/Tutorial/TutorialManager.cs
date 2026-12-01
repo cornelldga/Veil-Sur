@@ -361,7 +361,7 @@ public class TutorialManager : MonoBehaviour
         if (notebookOpen && transform.parent != null && transform.GetSiblingIndex() != transform.parent.childCount - 1)
             transform.SetAsLastSibling();
         float offset = Mathf.Sin(Time.unscaledTime * moveSpeed * Mathf.PI * 2f) * amplitude;
-        promptRect.anchoredPosition = new Vector2(basePosition.x, basePosition.y) + new Vector2(0f, offset);
+        containerRect.anchoredPosition = new Vector2(basePosition.x, basePosition.y) + new Vector2(0f, offset);
     }
 
 }
