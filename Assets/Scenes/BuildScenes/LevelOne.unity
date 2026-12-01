@@ -843,6 +843,11 @@ MonoBehaviour:
   m_SelectedFaces: 
   m_SelectedEdges: []
   m_SelectedVertices: 
+--- !u!4 &121341460 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 706eebb76250d44f5abbf88ee32d36cc, type: 3}
+  m_PrefabInstance: {fileID: 1496371247}
+  m_PrefabAsset: {fileID: 0}
 --- !u!43 &139214592
 Mesh:
   m_ObjectHideFlags: 0
@@ -1383,6 +1388,10 @@ PrefabInstance:
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: 'required_objects.Array.data[0]'
       value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
+      propertyPath: requireAllPrerequisiteQuestions
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: 'requiredSubjectIds.Array.data[0]'
@@ -4549,6 +4558,10 @@ PrefabInstance:
       propertyPath: 'required_objects.Array.data[0]'
       value: 
       objectReference: {fileID: 1385079437}
+    - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
+      propertyPath: requireAllPrerequisiteQuestions
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4200086836180689366, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: m_Name
       value: Cage Q Data
@@ -20575,6 +20588,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 922415585}
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
+      propertyPath: requireAllPrerequisiteQuestions
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: 'requiredSubjectIds.Array.data[0]'
       value: DogMutant
       objectReference: {fileID: 0}
@@ -21760,6 +21777,10 @@ PrefabInstance:
       propertyPath: 'required_objects.Array.data[0]'
       value: 
       objectReference: {fileID: 1433058725}
+    - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
+      propertyPath: requireAllPrerequisiteQuestions
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4200086836180689366, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: m_Name
       value: Incubator Q Data
