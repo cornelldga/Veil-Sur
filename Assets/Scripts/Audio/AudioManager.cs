@@ -61,6 +61,10 @@ public class AudioManager : MonoBehaviour
     private float _currentAmbienceVolume = 1f;
     private const string SfxVolumeParam = "SFXVolume";
     private const string MusicVolumeParam = "MusicVolume";
+    // PlayerPrefs keys, so volume settings survive scene changes and restarts
+    private const string musicVolumeKey = "MusicVolume";
+    private const string sfxVolumeKey = "SFXVolume";
+    private const string ambienceVolumeKey = "AmbienceVolume";
 
     private float _currentSfxVolume = 1f;
     private float _currentMusicVolume = 1f;
@@ -122,31 +126,34 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Applies the saved volumes, or the defaults if none have been saved yet.
+    /// </summary>
     private void Start()
     {
-        // Values should later be adjusted to depend on saved values from previous gameplay
-        // Else, a default value
-        SetMusicVolume(0.3f);
-        SetSfxVolume(0.2f);
-        SetAmbienceVolume(0.5f);
+        SetMusicVolume(PlayerPrefs.GetFloat(musicVolumeKey, 0.3f));
+        SetSfxVolume(PlayerPrefs.GetFloat(sfxVolumeKey, 0.2f));
+        SetAmbienceVolume(PlayerPrefs.GetFloat(ambienceVolumeKey, 0.5f));
     }
 
     /// <summary>
-    /// Sets the SFX bus volume. Value is linear (0 = silent, 1 = full volume).
+    /// Sets the SFX bus volume and saves it. Value is linear (0 = silent, 1 = full volume).
     /// </summary>
     public void SetSfxVolume(float linearVolume)
     {
         _currentSfxVolume = linearVolume;
         SetMixerVolume(SfxVolumeParam, linearVolume);
+        PlayerPrefs.SetFloat(sfxVolumeKey, linearVolume);
     }
 
     /// <summary>
-    /// Sets the music bus volume. Value is linear (0 = silent, 1 = full volume).
+    /// Sets the music bus volume and saves it. Value is linear (0 = silent, 1 = full volume).
     /// </summary>
     public void SetMusicVolume(float linearVolume)
     {
         _currentMusicVolume = linearVolume;
         SetMixerVolume(MusicVolumeParam, linearVolume);
+        PlayerPrefs.SetFloat(musicVolumeKey, linearVolume);
     }
 
     public float GetSfxVolume() => _currentSfxVolume;
@@ -216,10 +223,14 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Sets the ambience bus volume and saves it. Value is linear (0 = silent, 1 = full volume).
+    /// </summary>
     public void SetAmbienceVolume(float linearVolume)
     {
         _currentAmbienceVolume = linearVolume;
         SetMixerVolume(AmbienceVolumeParam, linearVolume);
+        PlayerPrefs.SetFloat(ambienceVolumeKey, linearVolume);
     }
 
     public float GetAmbienceVolume() => _currentAmbienceVolume;
