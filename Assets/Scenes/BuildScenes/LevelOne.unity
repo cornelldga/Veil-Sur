@@ -843,6 +843,11 @@ MonoBehaviour:
   m_SelectedFaces: 
   m_SelectedEdges: []
   m_SelectedVertices: 
+--- !u!4 &121341460 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 706eebb76250d44f5abbf88ee32d36cc, type: 3}
+  m_PrefabInstance: {fileID: 1496371247}
+  m_PrefabAsset: {fileID: 0}
 --- !u!43 &139214592
 Mesh:
   m_ObjectHideFlags: 0
@@ -1383,6 +1388,10 @@ PrefabInstance:
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: 'required_objects.Array.data[0]'
       value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
+      propertyPath: requireAllPrerequisiteQuestions
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: 'requiredSubjectIds.Array.data[0]'
@@ -4523,7 +4532,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: questionText
-      value: Which cage was the dog contained in before it was sent out?
+      value: Which cage did the dog in the video stay in before it was sent out?
+      objectReference: {fileID: 0}
+    - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
+      propertyPath: pagePlacement
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: futureQuestions.Array.size
@@ -4545,6 +4558,10 @@ PrefabInstance:
       propertyPath: 'required_objects.Array.data[0]'
       value: 
       objectReference: {fileID: 1385079437}
+    - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
+      propertyPath: requireAllPrerequisiteQuestions
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4200086836180689366, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: m_Name
       value: Cage Q Data
@@ -9806,6 +9823,7 @@ Transform:
   - {fileID: 1536848067}
   - {fileID: 982515609}
   - {fileID: 2102612033}
+  - {fileID: 1496371249}
   m_Father: {fileID: 286408027}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &660094581
@@ -20532,7 +20550,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: questionText
-      value: "What is OYO\u2019s training program?"
+      value: "What is OYO\u2019s pet training program?"
       objectReference: {fileID: 0}
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: requireAllIDs
@@ -20570,6 +20588,10 @@ PrefabInstance:
       propertyPath: 'required_objects.Array.data[2]'
       value: 
       objectReference: {fileID: 922415585}
+    - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
+      propertyPath: requireAllPrerequisiteQuestions
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: 'requiredSubjectIds.Array.data[0]'
       value: DogMutant
@@ -21578,6 +21600,10 @@ PrefabInstance:
       propertyPath: 'required_objects.Array.data[0]'
       value: 
       objectReference: {fileID: 1433058725}
+    - target: {fileID: 1898255821070414225, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
+      propertyPath: requireAllPrerequisiteQuestions
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4200086836180689366, guid: 43f055e18611d41299eaede6da1fb1ff, type: 3}
       propertyPath: m_Name
       value: Incubator Q Data
@@ -26642,6 +26668,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5056654536418529067, guid: d30539303df2f49b6bfebea6ed7e3746, type: 3}
   m_PrefabInstance: {fileID: 8997447195193748769}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &1496371249 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 706eebb76250d44f5abbf88ee32d36cc, type: 3}
+  m_PrefabInstance: {fileID: 1496371247}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1524800792
 GameObject:
   m_ObjectHideFlags: 0
@@ -29923,6 +29954,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
+      propertyPath: startingPuzzles.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
+      propertyPath: 'startingPuzzles.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8932829817986405496}
     - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
       propertyPath: pages.Array.data[0].startQuestions.Array.size
       value: 3
@@ -37959,7 +37998,7 @@ PrefabInstance:
     - target: {fileID: 8728423476316412599, guid: 54226feaa49e940e099abd49e833b1c6, type: 3}
       propertyPath: 'futureQuestions.Array.data[0]'
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 381738777}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -38007,6 +38046,17 @@ MonoBehaviour:
   - text: Ever since you've left OYO you've loved tennis balls.
     startTime: 3
     stopTime: 5.5
+--- !u!114 &8932829817986405496 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8728423476316412599, guid: 54226feaa49e940e099abd49e833b1c6, type: 3}
+  m_PrefabInstance: {fileID: 8932829817986405491}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8932829817986405494}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51e58d94f412d4936ac0fb1b27945df2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonitorPuzzle
 --- !u!1001 &8997447195193748769
 PrefabInstance:
   m_ObjectHideFlags: 0
