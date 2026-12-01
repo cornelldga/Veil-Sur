@@ -13,6 +13,11 @@ public class LevelQuestions : MonoBehaviour
     [Tooltip("Starting questions for each notebook page, in page order.")]
     [SerializeField] private Page[] pages = { new(), new() };
 
+    [Tooltip("Puzzles available to interact with from the start of the level.")]
+    [SerializeField] private PuzzleInteractable[] startingPuzzles = System.Array.Empty<PuzzleInteractable>();
+
+    public IReadOnlyList<PuzzleInteractable> StartingPuzzles => startingPuzzles;
+
     /// <summary>The LevelQuestions of the currently loaded level.</summary>
     public static LevelQuestions Current { get; private set; }
 
@@ -30,6 +35,10 @@ public class LevelQuestions : MonoBehaviour
         foreach (var page in pages)
             foreach (var question in page.startQuestions) toVisit.Push(question);
 
+        foreach (var puzzle in startingPuzzles)
+            if (puzzle != null)
+                foreach (var question in puzzle.FutureQuestions) toVisit.Push(question);
+
         while (toVisit.Count > 0)
         {
             var question = toVisit.Pop();
@@ -46,6 +55,8 @@ public class LevelQuestions : MonoBehaviour
     public IEnumerable<PuzzleInteractable> AllPuzzles()
     {
         var visited = new HashSet<PuzzleInteractable>();
+        foreach (var puzzle in startingPuzzles)
+            if (puzzle != null && visited.Add(puzzle)) yield return puzzle;
         foreach (var question in AllQuestions())
             foreach (var puzzle in question.FuturePuzzles)
                 if (puzzle != null && visited.Add(puzzle)) yield return puzzle;
