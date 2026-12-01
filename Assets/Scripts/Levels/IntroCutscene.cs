@@ -15,10 +15,26 @@ public class IntroCutscene : MonoBehaviour
     private const float skipHintDelay = 1.5f;
     private const float skipHintFadeDuration = 0.5f;
     private float skipHintTargetAlpha;
-    private float skipHintStartTime = -1f;
 
     /// <summary>
-    /// Hides the skip hint, then prepares the video and plays it once it can decode.
+    /// Listens for the game pausing and resuming, so the video pauses with it.
+    /// </summary>
+    private void OnEnable()
+    {
+        GameManager.StateChanged += OnGameStateChanged;
+    }
+
+    /// <summary>
+    /// Stops listening for pause and resume.
+    /// </summary>
+    private void OnDisable()
+    {
+        GameManager.StateChanged -= OnGameStateChanged;
+    }
+
+    /// <summary>
+    /// Hides the skip hint, then prepares the video and plays it once it can decode
+    /// (or leaves it paused if the game was paused while it loaded).
     /// </summary>
     private void Start()
     {
@@ -39,22 +55,45 @@ public class IntroCutscene : MonoBehaviour
         videoPlayer.loopPointReached += _ => Leave();
         // Decoding isn't ready on the first frame, so playing immediately skips the start to catch up
         videoPlayer.prepareCompleted += source => source.Play();
-        videoPlayer.started += _ => skipHintStartTime = Time.unscaledTime;
+        videoPlayer.prepareCompleted += source =>
+        {
+            if (GameManager.Instance.state == GameManager.GameState.PAUSED) source.Pause();
+        };
         videoPlayer.Prepare();
     }
 
     /// <summary>
-    /// Fades the skip hint in a moment after the video starts, and skips on Enter or Space.
+    /// Fades the skip hint in a moment into the video, and skips on Enter or Space.
+    /// Does nothing while the game is paused or once the next scene is loading.
     /// </summary>
     private void Update()
     {
-        if (skipHint != null && skipHintStartTime >= 0f)
-            skipHint.alpha = Mathf.Clamp01((Time.unscaledTime - skipHintStartTime - skipHintDelay) / skipHintFadeDuration) * skipHintTargetAlpha;
+        if (isLeaving || GameManager.Instance.state == GameManager.GameState.PAUSED) return;
+
+        // Follows the video's own clock, so the fade holds still while the video is paused
+        if (skipHint != null)
+            skipHint.alpha = Mathf.Clamp01(((float)videoPlayer.time - skipHintDelay) / skipHintFadeDuration) * skipHintTargetAlpha;
 
         Keyboard keyboard = Keyboard.current;
         // Not Escape: GameManager uses it to pause, which freezes the video
         if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
             Leave();
+    }
+
+    /// <summary>
+    /// Pauses the video (and its audio) when the game pauses, and resumes it from the same
+    /// frame when the game resumes. Before the video is ready, Start handles this instead.
+    /// </summary>
+    /// <param name="oldState">the game state before the change</param>
+    /// <param name="newState">the game state after the change</param>
+    private void OnGameStateChanged(GameManager.GameState oldState, GameManager.GameState newState)
+    {
+        if (isLeaving || !videoPlayer.isPrepared) return;
+
+        if (newState == GameManager.GameState.PAUSED)
+            videoPlayer.Pause();
+        else if (oldState == GameManager.GameState.PAUSED)
+            videoPlayer.Play();
     }
 
     /// <summary>
