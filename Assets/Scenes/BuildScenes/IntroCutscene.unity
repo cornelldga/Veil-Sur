@@ -749,7 +749,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -40, y: 40}
+  m_AnchoredPosition: {x: -56, y: 48}
   m_SizeDelta: {x: 600, y: 50}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &1900000013
@@ -780,7 +780,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Press Enter or Space to skip
+  m_text: <mark=#FFFFFF0F padding="24,16,8,8">Press Enter or Space to skip</mark>
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 64f1b142cdade8c4f87b233067639cab, type: 2}
   m_sharedMaterial: {fileID: -8149213003581678767, guid: 64f1b142cdade8c4f87b233067639cab, type: 2}
