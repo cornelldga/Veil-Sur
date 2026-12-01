@@ -140,6 +140,6 @@ public class IntroCutscene : MonoBehaviour
             videoAudio.volume = 0f;
         }
 
-        GameManager.Instance.StartFresh(nextSceneName);
+        GameManager.Instance.GoToLevel(nextSceneName);
     }
 }
