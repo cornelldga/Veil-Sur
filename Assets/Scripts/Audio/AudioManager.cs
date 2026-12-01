@@ -191,25 +191,63 @@ public class AudioManager : MonoBehaviour
     /// Fades the music out over <paramref name="duration"/> seconds, then stops it.
     /// Returns the fade so a caller can yield on it, or null if no music is playing.
     /// </summary>
-    public Coroutine FadeOutMusic(float duration)
+    /// <param name="duration">seconds the fade takes</param>
+    /// <param name="unscaledTime">true to keep fading while the game is paused (timeScale 0)</param>
+    public Coroutine FadeOutMusic(float duration, bool unscaledTime = false)
     {
         if (musicSource == null || !musicSource.isPlaying) return null;
 
         CancelFade(ref musicFade);
-        musicFade = StartCoroutine(FadeOutMusicRoutine(duration));
+        musicFade = StartCoroutine(FadeOutMusicRoutine(duration, unscaledTime));
         return musicFade;
     }
 
-    private IEnumerator FadeOutMusicRoutine(float duration)
+    /// <summary>
+    /// Lowers the music source to silent, then stops it and restores its normal volume.
+    /// </summary>
+    /// <param name="duration">seconds the fade takes</param>
+    /// <param name="unscaledTime">true to ignore timeScale</param>
+    private IEnumerator FadeOutMusicRoutine(float duration, bool unscaledTime)
     {
         float startVolume = musicSource.volume;
-        for (float t = 0f; t < duration; t += Time.deltaTime)
+        for (float t = 0f; t < duration; t += unscaledTime ? Time.unscaledDeltaTime : Time.deltaTime)
         {
             musicSource.volume = Mathf.Lerp(startVolume, 0f, t / duration);
             yield return null;
         }
 
         musicSource.Stop();
+        musicSource.volume = musicBaseVolume;
+        musicFade = null;
+    }
+
+    /// <summary>
+    /// Starts a looping music track silent and fades it up to the music source's normal volume
+    /// over unscaled time. The player's saved Music volume still applies through the mixer.
+    /// </summary>
+    /// <param name="clip">the track to play</param>
+    /// <param name="duration">seconds the fade takes</param>
+    public void FadeInMusic(AudioClip clip, float duration)
+    {
+        if (clip == null || musicSource == null) return;
+
+        PlayMusic(clip);
+        musicSource.volume = 0f;
+        musicFade = StartCoroutine(FadeInMusicRoutine(duration));
+    }
+
+    /// <summary>
+    /// Raises the music source from silent to its normal volume, ignoring timeScale.
+    /// </summary>
+    /// <param name="duration">seconds the fade takes</param>
+    private IEnumerator FadeInMusicRoutine(float duration)
+    {
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            musicSource.volume = Mathf.Lerp(0f, musicBaseVolume, t / duration);
+            yield return null;
+        }
+
         musicSource.volume = musicBaseVolume;
         musicFade = null;
     }

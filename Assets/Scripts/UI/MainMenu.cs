@@ -10,11 +10,12 @@ using UnityEngine.SceneManagement;
 public class MainMenu : UIScreen
 {
     /// <summary>
-    /// Starts the game on the intro cutscene, which then loads the tutorial.
+    /// Fades out the title music, then starts the game on the intro cutscene, which then
+    /// loads the tutorial. Pressing Play again during the fade does nothing.
     /// </summary>
     public void PlayGame()
     {
-        GameManager.Instance.GoToLevel("IntroCutscene");
+        GameManager.Instance.GoToLevelAfterMusicFade("IntroCutscene");
 
     }
     

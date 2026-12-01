@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Video;
@@ -14,6 +15,12 @@ public class IntroCutscene : MonoBehaviour
     private const float skipHintDelay = 1.5f;
     private const float skipHintFadeDuration = 0.5f;
     private float skipHintTargetAlpha;
+    // Seconds the video's sound fades in at the start, and fades out when leaving (short so a skip feels instant)
+    private const float videoAudioFadeInDuration = 0.75f;
+    private const float videoAudioFadeOutDuration = 0.4f;
+    // The AudioSource the VideoPlayer plays its sound through (its Track 0 target), and that source's set volume
+    private AudioSource videoAudio;
+    private float videoAudioVolume;
 
     /// <summary>
     /// Listens for the game pausing and resuming, so the video pauses with it.
@@ -50,6 +57,13 @@ public class IntroCutscene : MonoBehaviour
             return;
         }
 
+        videoAudio = videoPlayer.GetTargetAudioSource(0);
+        if (videoAudio != null)
+        {
+            videoAudioVolume = videoAudio.volume;
+            videoAudio.volume = 0f;
+        }
+
         Cursor.visible = false;
         videoPlayer.loopPointReached += _ => Leave();
         // Decoding isn't ready on the first frame, so playing immediately skips the start to catch up
@@ -72,6 +86,8 @@ public class IntroCutscene : MonoBehaviour
         // Follows the video's own clock, so the fade holds still while the video is paused
         if (skipHint != null)
             skipHint.alpha = Mathf.Clamp01(((float)videoPlayer.time - skipHintDelay) / skipHintFadeDuration) * skipHintTargetAlpha;
+        if (videoAudio != null)
+            videoAudio.volume = Mathf.Clamp01((float)videoPlayer.time / videoAudioFadeInDuration) * videoAudioVolume;
 
         Keyboard keyboard = Keyboard.current;
         // Not Escape: GameManager uses it to pause, which freezes the video
@@ -96,14 +112,34 @@ public class IntroCutscene : MonoBehaviour
     }
 
     /// <summary>
-    /// Loads the next scene through GameManager.StartFresh, so that scene's own GameManager
-    /// (and the level UI nested in it, e.g. the tutorial prompts) takes over.
-    /// Skip and the video ending can land on the same frame, so only load once.
+    /// Fades the video's sound out, then loads the next scene through GameManager.StartFresh,
+    /// so that scene's own GameManager (and the level UI nested in it, e.g. the tutorial
+    /// prompts) takes over. Skip and the video ending can land on the same frame, so only load once.
     /// </summary>
     private void Leave()
     {
         if (isLeaving) return;
         isLeaving = true;
+        StartCoroutine(FadeOutThenLeave());
+    }
+
+    /// <summary>
+    /// Fades the video's sound to silent over unscaled time (so pausing can't stall it),
+    /// then hands over to the next scene.
+    /// </summary>
+    private IEnumerator FadeOutThenLeave()
+    {
+        if (videoAudio != null)
+        {
+            float startVolume = videoAudio.volume;
+            for (float t = 0f; t < videoAudioFadeOutDuration; t += Time.unscaledDeltaTime)
+            {
+                videoAudio.volume = Mathf.Lerp(startVolume, 0f, t / videoAudioFadeOutDuration);
+                yield return null;
+            }
+            videoAudio.volume = 0f;
+        }
+
         GameManager.Instance.StartFresh(nextSceneName);
     }
 }
