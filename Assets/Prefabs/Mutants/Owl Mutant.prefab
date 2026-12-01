@@ -254,6 +254,7 @@ MonoBehaviour:
   chaseLostGrace: 0.75
   proximityDetection: 2
   investigateCount: 3
+  guaranteedStunDist: 3
   stunDuration: 1
   stunCooldown: 10
   stunEffects: {fileID: 5158779933127667209}
@@ -291,8 +292,16 @@ MonoBehaviour:
   noticeTurnSpeed: 360
   waitTime: 2
   wanderRadius: 5
-  jumpscareFrames: []
-  jumpscareFps: 8
+  jumpscareFrames:
+  - {fileID: 779978213, guid: 7b51438cb3b3943918be988b9e19df0a, type: 3}
+  - {fileID: 819581817, guid: 7b51438cb3b3943918be988b9e19df0a, type: 3}
+  - {fileID: -277115810, guid: 7b51438cb3b3943918be988b9e19df0a, type: 3}
+  - {fileID: 1352995002, guid: 7b51438cb3b3943918be988b9e19df0a, type: 3}
+  - {fileID: -1757982671, guid: 7b51438cb3b3943918be988b9e19df0a, type: 3}
+  - {fileID: 2004887941, guid: 7b51438cb3b3943918be988b9e19df0a, type: 3}
+  - {fileID: -1384313002, guid: 7b51438cb3b3943918be988b9e19df0a, type: 3}
+  - {fileID: -876916573, guid: 7b51438cb3b3943918be988b9e19df0a, type: 3}
+  jumpscareFps: 16
   jumpscareSound: {fileID: 8300000, guid: 9898a8da3f0e141b1ad76a9f122a54d1, type: 3}
   farSpeed: 1.5
   closeSpeed: 6

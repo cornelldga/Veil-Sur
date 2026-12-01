@@ -26,13 +26,20 @@ public class GameManager : MonoBehaviour
     [Header("Game Settings")]
 
     [Header("Text Scaling")]
-    [SerializeField] private float minTextScale = 0.75f;
-    [SerializeField] private float maxTextScale = 1.05f;
+    [SerializeField] private float smallTextScale = 0.85f;
+    [SerializeField] private float mediumTextScale = 0.95f;
+    [SerializeField] private float largeTextScale = 1.05f;
 
-    private const string TextScaleKey = "TextScale";
-    public float TextScale { get; private set; } = 1f;
-    public float MinTextScale => minTextScale;
-    public float MaxTextScale => maxTextScale;
+    public enum TextSizePreset
+    {
+        Small = 0,
+        Medium = 1,
+        Large = 2
+    }
+
+    private const string TextPresetKey = "TextSizePreset";
+    public TextSizePreset CurrentTextPreset { get; private set; } = TextSizePreset.Medium;
+    public float TextScale => GetScaleForPreset(CurrentTextPreset);
 
     private readonly Dictionary<TMP_Text, float> _baseFontSizes = new Dictionary<TMP_Text, float>();
 
@@ -133,10 +140,25 @@ public class GameManager : MonoBehaviour
         PlayerPrefs.DeleteKey(RebindsKey);
     }
 
-    public void SetTextScale(float scale)
+    private float GetScaleForPreset(TextSizePreset preset)
     {
-        TextScale = Mathf.Clamp(scale, minTextScale, maxTextScale);
-        PlayerPrefs.SetFloat(TextScaleKey, TextScale);
+        return preset switch
+        {
+            TextSizePreset.Small => smallTextScale,
+            TextSizePreset.Large => largeTextScale,
+            _ => mediumTextScale
+        };
+    }
+
+    public void SetTextSizePreset(int presetIndex)
+    {
+        SetTextSizePreset((TextSizePreset)Mathf.Clamp(presetIndex, 0, 2));
+    }
+
+    public void SetTextSizePreset(TextSizePreset preset)
+    {
+        CurrentTextPreset = preset;
+        PlayerPrefs.SetInt(TextPresetKey, (int)preset);
 
         foreach (var kvp in _baseFontSizes)
         {
@@ -164,13 +186,25 @@ public class GameManager : MonoBehaviour
 
         foreach (TMP_Text tmp in allTexts)
         {
-            // Only record baseFontSize the very first time we ever see this TMP_Text
-            if (!_baseFontSizes.ContainsKey(tmp))
-            {
-                _baseFontSizes[tmp] = tmp.fontSize;
-            }
-            ApplyScaleToText(tmp);
+            RegisterText(tmp);
         }
+    }
+
+    /// <summary>
+    /// Registers a single TMP_Text element (useful for dynamically spawned tutorial prompts),
+    /// enables word wrapping, and applies the active text size preset.
+    /// </summary>
+    public void RegisterText(TMP_Text tmp)
+    {
+        if (tmp == null) return;
+
+        if (!_baseFontSizes.ContainsKey(tmp))
+        {
+            _baseFontSizes[tmp] = tmp.fontSize;
+        }
+
+        tmp.textWrappingMode = TextWrappingModes.Normal;
+        ApplyScaleToText(tmp);
     }
 
     private void ApplyScaleToText(TMP_Text tmp)
@@ -198,7 +232,8 @@ public class GameManager : MonoBehaviour
 
         MouseSensitivity = PlayerPrefs.GetFloat(SensitivityKey, 1f);
         SkipJumpscares = PlayerPrefs.GetInt(SkipJumpscaresKey, 0) == 1;
-        TextScale = Mathf.Clamp(PlayerPrefs.GetFloat(TextScaleKey, 1f), minTextScale, maxTextScale);
+        CurrentTextPreset = (TextSizePreset)Mathf.Clamp(
+            PlayerPrefs.GetInt(TextPresetKey, (int)TextSizePreset.Medium), 0, 2);
 
         // Keeps this object alive when switching scenes
         DontDestroyOnLoad(gameObject);
@@ -234,7 +269,6 @@ public class GameManager : MonoBehaviour
             }
 
             UIManager.Instance.HideJumpscare();
-            // Time.timeScale = 1f;
             SetState(GameState.DEFAULT); // handles timeScale too
         }
         hasLost = false;
@@ -277,8 +311,8 @@ public class GameManager : MonoBehaviour
     private void InitializeGame()
     {
         Debug.Log("GameManager Initialized. Setting up systems...");
-        // Setup sound, saving profiles, loading data, etc.
         HandleSceneMusic(SceneManager.GetActiveScene().name);
+        RegisterAndScaleAllText();
     }
 
     public async void GoToLevel(string sceneName)
