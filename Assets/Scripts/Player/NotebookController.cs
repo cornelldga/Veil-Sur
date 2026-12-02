@@ -39,10 +39,14 @@ public class NotebookController : MonoBehaviour
     /// </summary>
     private void ToggleNotebook(InputAction.CallbackContext ctx)
     {
+        // Can't open the notebook while hiding. Closing is still allowed.
+        if (playerState.GetHidden() && !playerState.GetNotebookOpen()) return;
+
         if (playerState.GetNotebookOpen())
         {
             GameManager.Instance.RequestStateChange(GameManager.GameState.DEFAULT);
-        } else
+        }
+        else
         {
             GameManager.Instance.RequestStateChange(GameManager.GameState.NOTEBOOK);
         }

@@ -1,5 +1,95 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1272964623719345123
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8791973616292546243}
+  - component: {fileID: 6018463568976275482}
+  - component: {fileID: 8249801793772056791}
+  m_Layer: 10
+  m_Name: DirectSightCone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8791973616292546243
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1272964623719345123}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1.1, y: 1.1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6729979933643099939}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &6018463568976275482
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1272964623719345123}
+  m_Mesh: {fileID: 0}
+--- !u!23 &8249801793772056791
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1272964623719345123}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: c02c48ad0032e524fbbfd0e84c56f407, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &2022852525865562343
 GameObject:
   m_ObjectHideFlags: 0
@@ -11,6 +101,7 @@ GameObject:
   - component: {fileID: 7293139369735517431}
   - component: {fileID: 7540953664483107310}
   - component: {fileID: 332271766392276406}
+  - component: {fileID: 4160386811421643409}
   m_Layer: 13
   m_Name: PhotoCollider
   m_TagString: Untagged
@@ -67,6 +158,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhotographableObject
   subjectId: Mutant
+--- !u!114 &4160386811421643409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2022852525865562343}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 0
+  m_Area: 0
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 1
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff
 --- !u!1 &3304592981732152566
 GameObject:
   m_ObjectHideFlags: 0
@@ -5027,7 +5138,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: d6b1ad551e2564eabb80fffef6dbae80, type: 2}
+  - {fileID: 2100000, guid: c02c48ad0032e524fbbfd0e84c56f407, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5067,6 +5178,7 @@ GameObject:
   - component: {fileID: 2144063137804506192}
   - component: {fileID: 7175148255011429168}
   - component: {fileID: 1305415287986317326}
+  - component: {fileID: 5526907202915867750}
   m_Layer: 10
   m_Name: Mutant
   m_TagString: Mutant
@@ -5088,6 +5200,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 9132236541916493441}
+  - {fileID: 8791973616292546243}
   - {fileID: 5858258955928368641}
   - {fileID: 7293139369735517431}
   m_Father: {fileID: 0}
@@ -5215,26 +5328,35 @@ MonoBehaviour:
   idleFacingYAngle: 0
   viewDistance: 20
   viewAngle: 60
+  directViewAngle: 20
   eyeHeight: -0.96
   coneHeight: -0.96
   chaseTurnSpeed: 540
   sweepAngle: 180
   sweepSpeed: 15
-  timeToSuspicious: 0.5
-  timeToAlert: 1.2
+  timeToSuspicious: 1
+  timeToAlert: 1.75
   suspicionDecayRate: 1
-  maxDetectionMultiplier: 3
+  directSightMultiplier: 2
+  maxProximityDetectionMultiplier: 2
   loseAlertAfter: 3
   chaseLostGrace: 0.75
   proximityDetection: 3.5
   investigateCount: 3
+  guaranteedStunDist: 3
   stunDuration: 2
-  stunCooldown: 5
+  stunCooldown: 0
   stunEffects: {fileID: 2981872448535203727}
   spotLight: {fileID: 0}
+  mutantSoundVolume: 1
+  idleSound: {fileID: 0}
+  alertSound: {fileID: 0}
+  stunSound: {fileID: 0}
   showConeMesh: 1
   coneMeshFilter: {fileID: 1927768490209125107}
+  directConeMeshFilter: {fileID: 6018463568976275482}
   coneMeshRenderer: {fileID: 8898669246296371032}
+  directConeMeshRenderer: {fileID: 8249801793772056791}
   canSeePlayer: 0
   distanceToPlayer: 0
 --- !u!114 &7175148255011429168
@@ -5260,13 +5382,19 @@ MonoBehaviour:
   patrolSpeed: 2
   waypointTolerance: 0.3
   suspiciousSpeed: 3
-  chaseSpeed: 5
+  chaseSpeed: 4
+  normalAcceleration: 10
   chaseAcceleration: 40
+  closeChaseDistance: 3
+  accelerationBlendEndDistance: 5
   noticePauseDuration: 0
+  noticeTurnSpeed: 360
   waitTime: 2
   wanderRadius: 1.5
   jumpscareFrames: []
   jumpscareFps: 8
+  jumpscareSound: {fileID: 0}
+  doorCheckHeight: 0.5
 --- !u!54 &1305415287986317326
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -5294,3 +5422,23 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &5526907202915867750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8122762717042905871}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 0
+  m_Area: 0
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 1
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff

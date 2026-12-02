@@ -42,6 +42,7 @@ public class PlayerInteraction : MonoBehaviour
     {
         controls.PlayerMovement.Disable();
         SetHighlight(null);
+        ResetHold();
     }
 
     /// <summary>
@@ -70,7 +71,7 @@ public class PlayerInteraction : MonoBehaviour
     /// </summary>
     private void Update()
     {
-        if (playerState.GetPhotoMode() || playerState.GetNotebookOpen())
+        if (playerState.GetPhotoMode() || playerState.GetNotebookOpen() || playerState.GetHidden())
         {
             // Don't show 'E to Interact' when Camera is on or Notebook is open
             UIManager.Instance.ShowInteractPrompt(false);
@@ -111,8 +112,13 @@ public class PlayerInteraction : MonoBehaviour
         InteractableHighlight next = null;
         if (target is Component c)
         {
-            next = c.GetComponent<InteractableHighlight>();
-            if (next == null) next = c.gameObject.AddComponent<InteractableHighlight>();
+            GameObject host = c.gameObject;
+            if (target is IHighlightOverride over && over.HighlightObject != null)
+            {
+                host = over.HighlightObject;
+            }
+            next = host.GetComponent<InteractableHighlight>();
+            if (next == null) next = host.AddComponent<InteractableHighlight>();
         }
 
         if (next == currentHighlight) return;
@@ -123,23 +129,24 @@ public class PlayerInteraction : MonoBehaviour
     }
 
     /// <summary>
-    /// Advances the hold timer while the interact key is held on a HoldInteractable,
-    /// and interacts once the hold duration is reached. The key must be released
+    /// Resumes from the target's progress and advances while interact is held,
+    /// then interacts once the hold duration is reached. The key must be released
     /// before the same hold can trigger again.
     /// </summary>
     /// <param name="holdable">the hold interactable currently being looked at</param>
     private void UpdateHold(HoldInteractable holdable)
     {
-        if (holdable != heldTarget)
-        {
-            ResetHold();
-            heldTarget = holdable;
-        }
-
         if (!controls.PlayerMovement.Interact.IsPressed())
         {
             ResetHold();
             return;
+        }
+
+        if (holdable != heldTarget)
+        {
+            ResetHold();
+            heldTarget = holdable;
+            holdTimer = Mathf.Clamp01(holdable.HoldProgress) * holdable.HoldDuration;
         }
 
         if (holdCompleted) return;

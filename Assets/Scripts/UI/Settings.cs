@@ -11,6 +11,12 @@ public class Settings : UIScreen
     [SerializeField] private Slider sensitivitySlider;
     [SerializeField] private Slider ambienceSlider;
     [SerializeField] private Toggle jumpscareToggle;
+
+    [Header("Accessibility")]
+    [SerializeField] private Button smallTextButton;
+    [SerializeField] private Button mediumTextButton;
+    [SerializeField] private Button largeTextButton;
+
     public void OnBackPressed()
     {
         UIManager.Instance.Back();
@@ -29,11 +35,15 @@ public class Settings : UIScreen
     {
         base.Show();
 
+        GameManager.Instance.RegisterAndScaleAllText();
+
         sfxSlider.value = AudioManager.Instance.GetSfxVolume();
         musicSlider.value = AudioManager.Instance.GetMusicVolume();
         sensitivitySlider.value = GameManager.Instance.MouseSensitivity;
         ambienceSlider.value = AudioManager.Instance.GetAmbienceVolume();
         jumpscareToggle.SetIsOnWithoutNotify(GameManager.Instance.SkipJumpscares);
+
+        UpdateTextPresetButtons(GameManager.Instance.CurrentTextPreset);
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -43,6 +53,26 @@ public class Settings : UIScreen
         musicSlider.onValueChanged.AddListener(AudioManager.Instance.SetMusicVolume);
         sensitivitySlider.onValueChanged.AddListener(GameManager.Instance.SetMouseSensitivity);
         ambienceSlider.onValueChanged.AddListener(AudioManager.Instance.SetAmbienceVolume);
+
+        if (smallTextButton != null)
+            smallTextButton.onClick.AddListener(() => SelectTextPreset(GameManager.TextSizePreset.Small));
+        if (mediumTextButton != null)
+            mediumTextButton.onClick.AddListener(() => SelectTextPreset(GameManager.TextSizePreset.Medium));
+        if (largeTextButton != null)
+            largeTextButton.onClick.AddListener(() => SelectTextPreset(GameManager.TextSizePreset.Large));
+    }
+
+    private void SelectTextPreset(GameManager.TextSizePreset preset)
+    {
+        GameManager.Instance.SetTextSizePreset(preset);
+        UpdateTextPresetButtons(preset);
+    }
+
+    private void UpdateTextPresetButtons(GameManager.TextSizePreset activePreset)
+    {
+        if (smallTextButton != null) smallTextButton.interactable = activePreset != GameManager.TextSizePreset.Small;
+        if (mediumTextButton != null) mediumTextButton.interactable = activePreset != GameManager.TextSizePreset.Medium;
+        if (largeTextButton != null) largeTextButton.interactable = activePreset != GameManager.TextSizePreset.Large;
     }
 
     /// <summary>

@@ -42,7 +42,7 @@ public class PhotoCameraController : SoundEvent
     [SerializeField] private float stunRadius = 10f; // How far the stun cone extends
     [Header("Mutant Stun Settings")]
     [Range(0, 360)]
-    [SerializeField] private float coneAngle = 60f; // Total width of the cone in degrees
+    [SerializeField] private float coneAngle = 160f; // Total width of the cone in degrees
     [SerializeField] private LayerMask targetMask; // Layer containing enemies or interactable items
     [SerializeField] private LayerMask obstacleMask; // Layer containing walls/blocking objects
 
@@ -110,7 +110,8 @@ public class PhotoCameraController : SoundEvent
         depthOfField.mode.value = DepthOfFieldMode.Gaussian;
 
         depthOfField.gaussianStart.overrideState = true;
-        depthOfField.gaussianStart.value = maxPhotoRange - 1.5f;
+        depthOfField.gaussianStart.value = maxPhotoRange;
+        // depthOfField.gaussianStart.value = maxPhotoRange - 1.5f;
 
         depthOfField.gaussianEnd.overrideState = true;
         depthOfField.gaussianEnd.value = maxPhotoRange + blurRangePastMax;
@@ -299,7 +300,7 @@ public class PhotoCameraController : SoundEvent
 
             Debug.DrawLine(centerRay.origin, centerHit.point, Color.cyan, 5f, false);
 
-            if (centeredSubject != null)
+            if (centeredSubject != null && centeredSubject.isActiveAndEnabled)
             {
                 return centeredSubject.SubjectId;
             }
@@ -326,7 +327,11 @@ public class PhotoCameraController : SoundEvent
             Transform target = targetsInRadius[i].transform;
             Vector3 dirToTarget = (target.position - transform.position).normalized;
             EnemySearchlight mutant = target.gameObject.GetComponent<EnemySearchlight>();
-            mutant.Stun();
+
+            if (Vector3.Angle(transform.forward, dirToTarget) < coneAngle / 2)
+            {
+                mutant.Stun();
+            }
             // Debug.Log("Attempted stun");
 
             // 2. Check if the target is within the forward alignment angle

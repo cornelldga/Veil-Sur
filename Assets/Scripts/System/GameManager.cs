@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System;
 using System.Collections;
 using UnityEngine.InputSystem; 
+using System.Collections.Generic;
 
 public class GameManager : MonoBehaviour
 {
@@ -24,11 +25,32 @@ public class GameManager : MonoBehaviour
 
     [Header("Game Settings")]
 
+    [Header("Text Scaling")]
+    [SerializeField] private float smallTextScale = 0.85f;
+    [SerializeField] private float mediumTextScale = 0.95f;
+    [SerializeField] private float largeTextScale = 1.05f;
+
+    public enum TextSizePreset
+    {
+        Small = 0,
+        Medium = 1,
+        Large = 2
+    }
+
+    private const string TextPresetKey = "TextSizePreset";
+    public TextSizePreset CurrentTextPreset { get; private set; } = TextSizePreset.Medium;
+    public float TextScale => GetScaleForPreset(CurrentTextPreset);
+
+    private readonly Dictionary<TMP_Text, float> _baseFontSizes = new Dictionary<TMP_Text, float>();
+
     [Header("Debug Settings")]
     [SerializeField] private bool debugMode = true;
     [SerializeField] private Key reloadKey = Key.Y;
 
     [SerializeField] GameObject losePanel;
+    [SerializeField] private AudioClip flatlineClip;
+    [Tooltip("Seconds the player takes to turn and face the mutant that caught them")]
+    [SerializeField, Min(0f)] private float loseTurnDuration = 0.3f;
 
     [Header("Level Info")]
     public string currentSceneName;
@@ -118,6 +140,84 @@ public class GameManager : MonoBehaviour
         PlayerPrefs.DeleteKey(RebindsKey);
     }
 
+    private float GetScaleForPreset(TextSizePreset preset)
+    {
+        return preset switch
+        {
+            TextSizePreset.Small => smallTextScale,
+            TextSizePreset.Large => largeTextScale,
+            _ => mediumTextScale
+        };
+    }
+
+    public void SetTextSizePreset(int presetIndex)
+    {
+        SetTextSizePreset((TextSizePreset)Mathf.Clamp(presetIndex, 0, 2));
+    }
+
+    public void SetTextSizePreset(TextSizePreset preset)
+    {
+        CurrentTextPreset = preset;
+        PlayerPrefs.SetInt(TextPresetKey, (int)preset);
+
+        foreach (var kvp in _baseFontSizes)
+        {
+            if (kvp.Key != null)
+            {
+                ApplyScaleToText(kvp.Key);
+            }
+        }
+    }
+
+    public void RegisterAndScaleAllText()
+    {
+        // Remove destroyed objects from previous scenes instead of wiping persistent ones
+        var deadKeys = new List<TMP_Text>();
+        foreach (var key in _baseFontSizes.Keys)
+        {
+            if (key == null) deadKeys.Add(key);
+        }
+        foreach (var key in deadKeys)
+        {
+            _baseFontSizes.Remove(key);
+        }
+
+        TMP_Text[] allTexts = FindObjectsByType<TMP_Text>(FindObjectsInactive.Include);
+
+        foreach (TMP_Text tmp in allTexts)
+        {
+            RegisterText(tmp);
+        }
+    }
+
+    /// <summary>
+    /// Registers a single TMP_Text element (useful for dynamically spawned tutorial prompts),
+    /// enables word wrapping, and applies the active text size preset.
+    /// </summary>
+    public void RegisterText(TMP_Text tmp)
+    {
+        if (tmp == null) return;
+
+        if (!_baseFontSizes.ContainsKey(tmp))
+        {
+            _baseFontSizes[tmp] = tmp.fontSize;
+        }
+
+        tmp.textWrappingMode = TextWrappingModes.Normal;
+        ApplyScaleToText(tmp);
+    }
+
+    private void ApplyScaleToText(TMP_Text tmp)
+    {
+        float baseSize = _baseFontSizes[tmp];
+        tmp.fontSize = baseSize * TextScale;
+
+        if (tmp.enableAutoSizing)
+        {
+            tmp.fontSizeMax = baseSize * TextScale;
+        }
+    }
+
     public static bool IsRebinding { get; set; }
 
     private void Awake()
@@ -132,6 +232,8 @@ public class GameManager : MonoBehaviour
 
         MouseSensitivity = PlayerPrefs.GetFloat(SensitivityKey, 1f);
         SkipJumpscares = PlayerPrefs.GetInt(SkipJumpscaresKey, 0) == 1;
+        CurrentTextPreset = (TextSizePreset)Mathf.Clamp(
+            PlayerPrefs.GetInt(TextPresetKey, (int)TextSizePreset.Medium), 0, 2);
 
         // Keeps this object alive when switching scenes
         DontDestroyOnLoad(gameObject);
@@ -167,7 +269,6 @@ public class GameManager : MonoBehaviour
             }
 
             UIManager.Instance.HideJumpscare();
-            // Time.timeScale = 1f;
             SetState(GameState.DEFAULT); // handles timeScale too
         }
         hasLost = false;
@@ -180,7 +281,10 @@ public class GameManager : MonoBehaviour
         // Each scene starts with empty photo storage, remove this if you want to keep photos between scenes
         if (PhotoStorage.Instance != null) PhotoStorage.Instance.ClearAll();
 
+        SaveManager.Instance.SpawnDeathMarkers(scene.name);
         HandleSceneAmbience(scene.name);
+        
+        RegisterAndScaleAllText();
     }
 
     private void HandleSceneAmbience(string sceneName)
@@ -208,10 +312,8 @@ public class GameManager : MonoBehaviour
     private void InitializeGame()
     {
         Debug.Log("GameManager Initialized. Setting up systems...");
-        // Setup sound, saving profiles, loading data, etc.
-        //HandleSceneMusic("MainMenu");
-        // This is TEMPORARY
-        AudioManager.Instance.PlayMusic(lobbyMusic);
+        HandleSceneMusic(SceneManager.GetActiveScene().name);
+        RegisterAndScaleAllText();
     }
 
     public async void GoToLevel(string sceneName)
@@ -344,7 +446,7 @@ public class GameManager : MonoBehaviour
         if (newState == GameState.PAUSED) _stateBeforePause = old;
  
         _state = newState;
-        Time.timeScale = (newState == GameState.PAUSED || newState == GameState.NOTEBOOK || newState == GameState.LOST) ? 0f : 1f;
+        Time.timeScale = (newState == GameState.PAUSED || newState == GameState.LOST) ? 0f : 1f;
  
         StateChanged?.Invoke(old, newState);
     }
@@ -357,11 +459,19 @@ public class GameManager : MonoBehaviour
     /// <param name="frames">the jumpscare frames of the mutant that caught the player</param>
     /// <param name="fps">playback speed of the jumpscare frames</param>
     /// <param name="audio">the jumpscare sound of the mutant that caught the player</param>
-    public void LoseGame(Sprite[] frames, float fps, AudioClip audio)
+    /// <param name="mutant">the mutant that caught the player</param>
+    public void LoseGame(Sprite[] frames, float fps, AudioClip audio, GameObject mutant)
     {
         if (hasLost) return;
         hasLost = true;
-        StartCoroutine(LoseSequence(frames, fps, audio));
+        if (PlayerInstance != null)
+        {
+            SaveManager.Instance.RecordDeath(
+                CurrentLevelName(),
+                PlayerInstance.transform.position,
+                PlayerInstance.transform.eulerAngles.y);
+        }
+        StartCoroutine(LoseSequence(frames, fps, audio, mutant));
     }
 
     /// <summary>
@@ -371,7 +481,8 @@ public class GameManager : MonoBehaviour
     /// <param name="frames">the jumpscare frames to play</param>
     /// <param name="fps">playback speed of the jumpscare frames</param>
     /// <param name="audio">the jumpscare sound, skipped along with the frames</param>
-    private IEnumerator LoseSequence(Sprite[] frames, float fps, AudioClip audio)
+    /// <param name="mutant">the mutant to turn toward, then hide</param>
+    private IEnumerator LoseSequence(Sprite[] frames, float fps, AudioClip audio, GameObject mutant)
     {
         PlayerInstance.GetComponent<PlayerState>().SetPlayerHasControl(false);
         SetState(GameState.LOST); // also sets timeScale to 0
@@ -385,15 +496,41 @@ public class GameManager : MonoBehaviour
 
         if (!SkipJumpscares)
         {
+            yield return TurnPlayerToward(mutant.transform.position);
+            mutant.SetActive(false);
             AudioSource jumpscareSource = AudioManager.Instance.PlaySfxAttached(audio, PlayerCamera.transform);
             yield return UIManager.Instance.PlayJumpscare(frames, fps);
             if (jumpscareSource != null) jumpscareSource.Stop();
         }
 
+        AudioManager.Instance.PlayUISFX(flatlineClip);
         losePanel.SetActive(true);
         // free the cursor so the lose panel's buttons can be clicked
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+    }
+
+    /// <summary>
+    /// Turns the player to face a point and levels their view.
+    /// Uses real time so it still runs while the game is frozen.
+    /// </summary>
+    /// <param name="target">the world position to face</param>
+    private IEnumerator TurnPlayerToward(Vector3 target)
+    {
+        FirstPersonController controller = PlayerInstance.GetComponent<FirstPersonController>();
+        Vector3 toTarget = target - PlayerInstance.transform.position;
+        float startYaw = controller.Yaw;
+        float startPitch = controller.Pitch;
+        float endYaw = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+
+        for (float elapsed = 0f; elapsed < loseTurnDuration; elapsed += Time.unscaledDeltaTime)
+        {
+            float t = Mathf.SmoothStep(0f, 1f, elapsed / loseTurnDuration);
+            controller.SetLook(Mathf.LerpAngle(startYaw, endYaw, t), Mathf.Lerp(startPitch, 0f, t));
+            yield return null;
+        }
+
+        controller.SetLook(endYaw, 0f);
     }
 
     /// <summary>
@@ -404,8 +541,20 @@ public class GameManager : MonoBehaviour
     {
         switch (sceneName)
         {
+            case "TitleScreen":
             case "TutorialLevel":
                 AudioManager.Instance.PlayMusic(lobbyMusic);
+                break;
+
+            // The video carries its own sound, so the title music has to stop
+            case "IntroCutscene":
+                AudioManager.Instance.StopMusic();
+                break;
+
+            // Lobby music only carries into LevelOne through the elevator ride (which doesn't
+            // come through here). Loading it any other way, e.g. from a save, starts it quiet.
+            case "LevelOne":
+                AudioManager.Instance.StopMusic();
                 break;
 
             default:

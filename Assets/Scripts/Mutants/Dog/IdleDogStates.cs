@@ -7,6 +7,8 @@ using System;
 public class IdleDogStates : EnemySearchlight
 {
     [SerializeField] protected string[] acceptedSenseSources;
+    [Tooltip("Maximum range at which an idle dog will react to a player sound")]
+    [SerializeField] protected float acceptPlayerSoundDist;
 
     protected override void Start()
     {
@@ -25,7 +27,7 @@ public class IdleDogStates : EnemySearchlight
             lastSeenTimer = 0f;
             LastKnownPlayerPosition = player.position;
             float proximity = Mathf.Clamp01(1f - distanceToPlayer / viewDistance);
-            float multiplier = 1f + proximity * (maxDetectionMultiplier - 1f);
+            float multiplier = 1f + proximity * (maxProximityDetectionMultiplier - 1f);
 
             detectionMeter += Time.deltaTime * multiplier;
         }
@@ -80,14 +82,16 @@ public class IdleDogStates : EnemySearchlight
             case AlertState.Stun:
                 if (timeSinceLastStun >= stunDuration)
                 {
-                    if (LastKnownPlayerPosition != null)
+                    stunEffects.Stop();
+                    stunEffects.Clear();
+                    if (hasKnownPlayerPosition)
                     {
                         SetState(AlertState.Suspicious);
                         ReportSense(LastKnownPlayerPosition, Priority.Sight, "Player");
                     }
                     else
                     {
-                        SetState(AlertState.Idle);
+                        SetState(AlertState.Patrol);
                     }
                     
                 }
@@ -110,7 +114,17 @@ public class IdleDogStates : EnemySearchlight
         // Only react to accepted stimuli while idle
         if (CurrentState == AlertState.Idle && 
         GetComponent<EnemyMover>().ReachedDestination() && 
-        Array.IndexOf(acceptedSenseSources, source) == -1) return;
+        Array.IndexOf(acceptedSenseSources, source) == -1)
+        {   
+            // Debug.Log("Can see player: " + canSeePlayer);
+            // Debug.Log("Dist to player: " + distanceToPlayer);
+            // If you're close & in view, the dog still reacts to your sounds
+            if (!source.Equals("Player") || !hasLineOfSight || distanceToPlayer > acceptPlayerSoundDist)
+            {
+                return;
+            }
+        }
+
 
         LastKnownPlayerPosition = position;
         detectionMeter = Mathf.Max(detectionMeter, timeToSuspicious);

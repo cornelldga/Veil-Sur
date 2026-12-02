@@ -18,8 +18,11 @@ public class EnemyMover : MonoBehaviour
 
     [Header("Alert")]
     [SerializeField] protected float chaseSpeed = 5f;
+    [SerializeField] protected float normalAcceleration = 10f;
     [SerializeField] protected float chaseAcceleration = 40f;
-    protected float normalAcceleration;
+    [SerializeField] private float closeChaseDistance = 3f;
+    [SerializeField] private float accelerationBlendEndDistance = 5f;
+   
     protected Transform player;
 
 
@@ -49,6 +52,13 @@ public class EnemyMover : MonoBehaviour
     [SerializeField] private float jumpscareFps = 8f;
     [SerializeField] private AudioClip jumpscareSound;
 
+    [Header("Door Interactions")]
+    [SerializeField] private float doorCheckHeight = 0.5f;
+    protected int lastDoorWaitFrame = -10;
+    private bool WaitingForDoor =>
+        Time.frameCount - lastDoorWaitFrame <= 1;
+
+    [Header("Protected States")]
     protected UnityEngine.AI.NavMeshAgent agent;
     protected EnemySearchlight searchlight;
     protected int currentPatrolIndex;
@@ -59,28 +69,54 @@ public class EnemyMover : MonoBehaviour
 
     protected bool isCollidingPlayer = false;
 
+
+    protected bool waitingInCage;
+    protected UnityEngine.AI.ObstacleAvoidanceType cageOriginalAvoidance;
+
+    public bool IsVisitingCage { get; private set; }
+    public bool IsWaitingInCage => IsVisitingCage && waitingInCage;
+    protected PlayerState cachedPlayerState;
+    protected bool PlayerHidden
+    {
+        get
+        {
+            if (cachedPlayerState == null && GameManager.PlayerInstance != null)
+                cachedPlayerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
+            return cachedPlayerState != null && cachedPlayerState.GetHidden();
+        }
+    }
+
+
     protected void Awake()
     {
         agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
         searchlight = GetComponent<EnemySearchlight>();
         agent.updateRotation = false;
-        normalAcceleration = agent.acceleration;
+        // normalAcceleration = agent.acceleration;
+        agent.acceleration = normalAcceleration;
     }
 
     protected virtual void Start()
     {
         player = GameManager.PlayerInstance.transform;
+        idlePosition = transform.position;
 
     }
 
     protected virtual void Update()
     {
+        // A hidden player can't be caught. Also clears a stale flag in case OnTriggerExit
+        // never fires when the CharacterController is disabled.
+        if (PlayerHidden) isCollidingPlayer = false;
+
         // Kill player if they're colliding with mutant after stun expires
-        if (isCollidingPlayer && 
+        if (isCollidingPlayer && !PlayerHidden &&
         searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
         {
-            GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound);
+            GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
         }
+
+        if (UpdateCageVisit()) return;
 
         EnemySearchlight.AlertState state = searchlight.CurrentState;
         // LookAround counts as patrolling here 
@@ -100,19 +136,51 @@ public class EnemyMover : MonoBehaviour
             isTurningToNotice = false;
             noticePauseUntil = Time.time + noticePauseDuration;
         }
-        agent.isStopped = isTurningToNotice || IsNoticePausing;
+        agent.isStopped = isTurningToNotice || IsNoticePausing || WaitingForDoor;
 
-        bool chasing = searchlight.CurrentState == EnemySearchlight.AlertState.Alert;
-        agent.acceleration = chasing ? chaseAcceleration : normalAcceleration;
+        // Dog acceleration during chase
+        bool chasing =
+            searchlight.CurrentState == EnemySearchlight.AlertState.Alert;
+
+        float targetAcceleration = normalAcceleration;
+
+        if (chasing && agent.isActiveAndEnabled && agent.isOnNavMesh)
+        {
+            Vector3 target = searchlight.LastKnownPlayerPosition;
+
+            Vector3 toTarget = target - agent.nextPosition;
+            toTarget.y = 0f;
+
+            // Full boost nearby; fade back to normal farther away.
+            float boost = 1f - Mathf.InverseLerp(
+                closeChaseDistance,
+                accelerationBlendEndDistance,
+                toTarget.magnitude
+            );
+
+            // Only boost if the target can be approached directly
+            // across the NavMesh, without going around an obstacle.
+            if (boost > 0f && !agent.Raycast(target, out _))
+            {
+                targetAcceleration = Mathf.Lerp(
+                    normalAcceleration,
+                    chaseAcceleration,
+                    boost
+                );
+            }
+        }
+
+        agent.acceleration = targetAcceleration;
         agent.autoBraking = !chasing;
         
         switch (searchlight.CurrentState)
         {
             case EnemySearchlight.AlertState.Idle:
                 agent.SetDestination(idlePosition);
+                // Debug.Log(agent.destination);
                 if (!agent.pathPending && agent.remainingDistance <= waypointTolerance)
                 {
-                    agent.speed = 0;
+                    agent.isStopped = true;
                 }
                 else
                 {
@@ -132,15 +200,73 @@ public class EnemyMover : MonoBehaviour
                 agent.SetDestination(searchlight.LastKnownPlayerPosition);
                 break;
             case EnemySearchlight.AlertState.LookAround:
-                agent.speed = suspiciousSpeed;
-                LookAround();
+                // agent.speed = suspiciousSpeed;
+                // LookAround();
+                agent.isStopped = true;
+                if (Time.time > nextWanderTime)
+                {
+                    searchlight.UpdateLookAroundCounter();
+                }
                 break;
             case EnemySearchlight.AlertState.Stun:
-                agent.speed = 0;
+                agent.isStopped = true;
                 break;
         }
 
         reachedDestination = !agent.pathPending && agent.remainingDistance <= waypointTolerance;
+    }
+
+    /// <summary>
+    /// Walks into a cage and waits there before going back to normal
+    /// </summary>
+    public bool VisitCage(Vector3 target)
+    {
+        if (IsVisitingCage || !agent.isActiveAndEnabled || !agent.isOnNavMesh) return false;
+        if (!UnityEngine.AI.NavMesh.SamplePosition(target, out var hit, 0.35f, agent.areaMask)) return false;
+
+        var path = new UnityEngine.AI.NavMeshPath();
+        if (!agent.CalculatePath(hit.position, path) ||
+            path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) return false;
+
+        if (!agent.SetPath(path)) return false;
+        searchlight.ReportSense(target, Priority.Event, "Ball");
+        
+        cageOriginalAvoidance = agent.obstacleAvoidanceType;
+        agent.obstacleAvoidanceType = UnityEngine.AI.ObstacleAvoidanceType.NoObstacleAvoidance;
+        agent.autoBraking = true;
+        agent.isStopped = false;
+        IsVisitingCage = true;
+        reachedDestination = false;
+        isTurningToNotice = false;
+        noticePauseUntil = 0f;
+        waitingInCage = false;
+        return true;
+    }
+
+    protected bool UpdateCageVisit()
+    {
+        if (!IsVisitingCage) return false;
+
+        if (IsWaitingInCage) return true;
+
+        agent.speed = searchlight.CurrentState == EnemySearchlight.AlertState.Stun ? 0f : suspiciousSpeed;
+
+        if (!agent.pathPending && agent.hasPath &&
+            agent.pathStatus == UnityEngine.AI.NavMeshPathStatus.PathComplete &&
+            agent.remainingDistance <= Mathf.Max(agent.stoppingDistance, 0.1f))
+        {
+            waitingInCage = true;
+            agent.isStopped = true;
+        }
+
+        return true;
+    }
+
+    public void EndCageVisit()
+    {
+        IsVisitingCage = false;
+        agent.isStopped = false;
+        agent.obstacleAvoidanceType = cageOriginalAvoidance;
     }
 
     protected void Patrol()
@@ -236,13 +362,87 @@ public class EnemyMover : MonoBehaviour
         investigateTarget = searchlight.LastKnownPlayerPosition;
         searchlight.ResetLookAroundCounter();
         reachedWanderTarget = true;
-        nextWanderTime = 0f;
+        // nextWanderTime = 0f;
+        nextWanderTime = Time.time + waitTime;
+    }
+
+    /// <summary>
+    /// Called to make the dog stop while in front of a closed door.
+    /// </summary>
+    public void WaitForDoor()
+    {
+        lastDoorWaitFrame = Time.frameCount;
     }
 
     public bool ReachedDestination()
     {
         return reachedDestination;
     }
+
+    
+
+    public bool IsDoorBlockingPath(Collider doorCollider)
+    {
+        if (doorCollider == null ||
+            !doorCollider.enabled ||
+            agent == null ||
+            !agent.isActiveAndEnabled ||
+            !agent.isOnNavMesh ||
+            !agent.hasPath)
+        {
+            return false;
+        }
+
+        // Check the next path segment at the dog's body height.
+        Vector3 heightOffset = Vector3.up * doorCheckHeight;
+
+        Vector3 start = agent.nextPosition + heightOffset;
+
+        // A dog already inside the passage volume must also wait.
+        Vector3 closestPoint = doorCollider.ClosestPoint(start);
+
+        if ((closestPoint - start).sqrMagnitude < 0.000001f)
+        {
+            return true;
+        }
+
+        Vector3 end = agent.steeringTarget + heightOffset;
+
+        Vector3 direction = end - start;
+        float distance = direction.magnitude;
+
+        if (distance < 0.001f)
+            return false;
+
+        // Include triggers so the stationary passage volume is detected.
+        RaycastHit[] hits = Physics.RaycastAll(
+            start,
+            direction / distance,
+            distance,
+            1 << doorCollider.gameObject.layer,
+            QueryTriggerInteraction.Collide
+        );
+
+        bool blocked = false;
+
+        foreach (RaycastHit hit in hits)
+        {
+            // Only count the specific passage volume supplied by this door.
+            if (hit.collider == doorCollider)
+            {
+                blocked = true;
+                break;
+            }
+        }
+
+        Debug.DrawLine(
+            start,
+            end,
+            blocked ? Color.red : Color.green
+        );
+
+        return blocked;
+    }  
 
     /// <summary>
     /// Calls GameManager.LoseGame when the player enters the mutant's trigger.
@@ -253,9 +453,10 @@ public class EnemyMover : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             isCollidingPlayer = true;
-            if (searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
+            if (!PlayerHidden && searchlight.CurrentState != EnemySearchlight.AlertState.Stun
+            && !waitingInCage)
             {
-                GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound);
+                GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
             }
         }
     }
