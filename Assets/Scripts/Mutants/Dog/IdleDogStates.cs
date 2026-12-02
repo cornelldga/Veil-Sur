@@ -41,6 +41,15 @@ public class IdleDogStates : EnemySearchlight
 
         // Update stun timer
         timeSinceLastStun += Time.deltaTime;
+        
+        if (isLured)
+        {
+            if (CurrentState != AlertState.Suspicious || CurrentState != AlertState.Stun)
+            {
+                SetState(AlertState.Suspicious);
+            }
+            return;
+        }
 
         switch (CurrentState)
         {
