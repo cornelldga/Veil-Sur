@@ -27,7 +27,7 @@ public class IdleDogStates : EnemySearchlight
             lastSeenTimer = 0f;
             LastKnownPlayerPosition = player.position;
             float proximity = Mathf.Clamp01(1f - distanceToPlayer / viewDistance);
-            float multiplier = 1f + proximity * (maxDetectionMultiplier - 1f);
+            float multiplier = 1f + proximity * (maxProximityDetectionMultiplier - 1f);
 
             detectionMeter += Time.deltaTime * multiplier;
         }
@@ -41,6 +41,16 @@ public class IdleDogStates : EnemySearchlight
 
         // Update stun timer
         timeSinceLastStun += Time.deltaTime;
+        
+        if (isLured)
+        {
+            if (CurrentState != AlertState.Suspicious && CurrentState != AlertState.Stun)
+            {
+                SetState(AlertState.Suspicious);
+            }
+            // A stun still has to run out while lured, so only a non-stunned mutant skips the switch below.
+            if (CurrentState != AlertState.Stun) return;
+        }
 
         switch (CurrentState)
         {
@@ -82,14 +92,16 @@ public class IdleDogStates : EnemySearchlight
             case AlertState.Stun:
                 if (timeSinceLastStun >= stunDuration)
                 {
-                    if (LastKnownPlayerPosition != null)
+                    stunEffects.Stop();
+                    stunEffects.Clear();
+                    if (hasKnownPlayerPosition)
                     {
                         SetState(AlertState.Suspicious);
                         ReportSense(LastKnownPlayerPosition, Priority.Sight, "Player");
                     }
                     else
                     {
-                        SetState(AlertState.Idle);
+                        SetState(AlertState.Patrol);
                     }
                     
                 }

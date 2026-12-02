@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,6 +33,14 @@ public class SaveManager : MonoBehaviour
     }
 
     [System.Serializable]
+    public class DeathMarkerSaveData
+    {
+        public string sceneName;
+        public Vector3 position;
+        public float yaw;
+    }
+
+    [System.Serializable]
     public class SaveData
     {
         public string sceneName;
@@ -44,10 +53,17 @@ public class SaveManager : MonoBehaviour
         public bool tutorialStarted;
         public int tutorialStep;
         public List<string> playedDialogue = new();
+        public List<DeathMarkerSaveData> deathMarkers = new();
     }
     string savePath;
 
     public static SaveManager Instance;
+    [Header("Death Markers")]
+    [SerializeField] private GameObject deathMarkerPrefab;
+    [SerializeField, Min(1)] private int maxMarkersPerLevel = 2;
+
+    // oldest first. Lives in memory so loading a save never rolls it back
+    private List<DeathMarkerSaveData> deathMarkers = new();
     private void Awake()
     {
         // GameManager destroys duplicate copies of its prefab, so don't let one take over Instance
@@ -59,6 +75,12 @@ public class SaveManager : MonoBehaviour
         savePath = Application.persistentDataPath + "/save.json";
         //uncomment to see where the save file went
         //print(savePath);
+        if (File.Exists(savePath))
+        {
+            SaveData saved = JsonUtility.FromJson<SaveData>(File.ReadAllText(savePath));
+            if (saved != null && saved.deathMarkers != null)
+                deathMarkers = saved.deathMarkers;
+        }
     }
 
     /// <summary>
@@ -131,6 +153,7 @@ public class SaveManager : MonoBehaviour
         if (DialogueManager.Instance != null)
             data.playedDialogue = DialogueManager.Instance.GetPlayedSections();
 
+        data.deathMarkers = new List<DeathMarkerSaveData>(deathMarkers);
         string json = JsonUtility.ToJson(data, true);
         File.WriteAllText(savePath, json);
     }
@@ -140,9 +163,16 @@ public class SaveManager : MonoBehaviour
     /// </summary>
     public async void LoadGame()
     {
+        // The death overlay owns loading while the game is lost.
+        if (GameManager.Instance.state == GameManager.GameState.LOST) return;
+        await LoadGameAsync();
+    }
+
+    public async Task<bool> LoadGameAsync()
+    {
         if (!File.Exists(savePath))
         {
-            return;
+            return false;
         }
         string json = File.ReadAllText(savePath);
 
@@ -151,13 +181,13 @@ public class SaveManager : MonoBehaviour
         if (data == null || string.IsNullOrEmpty(data.sceneName))
         {
             Debug.LogWarning("Save file is missing a scene name, ignoring it.");
-            return;
+            return false;
         }
 
         // wait for the scene to finish loading so we apply the save to the new level's player,
         // and so GameManager's scene-load ClearAll runs before we restore photos
         if (!await GameManager.Instance.LoadSceneAsync(data.sceneName))
-            return;
+            return false;
 
         // load player first (the Player is kept between levels)
         GameObject player = GameManager.PlayerInstance;
@@ -186,6 +216,7 @@ public class SaveManager : MonoBehaviour
         // load tutorial progress, after photos so the tutorial counts from the restored photos
         if (TutorialManager.Instance != null)
             TutorialManager.Instance.RestoreProgress(data.tutorialStep, data.tutorialStarted);
+        return true;
     }
 
     private void LoadPhotos(SaveData data)
@@ -391,5 +422,34 @@ public class SaveManager : MonoBehaviour
             return false;
 
         return data.sceneName == GameManager.Instance.CurrentLevelName();
+    }
+
+    /// <summary>
+    /// Remembers a death in the given level, dropping that level's oldest marker if over the cap.
+    /// Also patches the existing save file, because the load that follows a death
+    /// restores the pre-death snapshot and would otherwise lose the marker.
+    /// </summary>
+    public void RecordDeath(string sceneName, Vector3 position, float yaw)
+    {
+        deathMarkers.Add(new DeathMarkerSaveData { sceneName = sceneName, position = position, yaw = yaw });
+
+        while (deathMarkers.FindAll(m => m.sceneName == sceneName).Count > maxMarkersPerLevel)
+            deathMarkers.RemoveAt(deathMarkers.FindIndex(m => m.sceneName == sceneName));
+
+        if (!File.Exists(savePath)) return;
+        SaveData data = JsonUtility.FromJson<SaveData>(File.ReadAllText(savePath));
+        if (data == null) return;
+        data.deathMarkers = new List<DeathMarkerSaveData>(deathMarkers);
+        File.WriteAllText(savePath, JsonUtility.ToJson(data, true));
+    }
+
+    /// <summary>Places a marker prefab at every recorded death in the given scene.</summary>
+    public void SpawnDeathMarkers(string sceneName)
+    {
+        if (deathMarkerPrefab == null) return;
+
+        foreach (DeathMarkerSaveData m in deathMarkers)
+            if (m.sceneName == sceneName)
+                Instantiate(deathMarkerPrefab, m.position, Quaternion.Euler(0f, m.yaw, 0f));
     }
 }

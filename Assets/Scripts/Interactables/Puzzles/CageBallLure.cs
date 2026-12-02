@@ -24,6 +24,14 @@ public class CageBallLure : MonoBehaviour
         StartCoroutine(LureDogs());
     }
 
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.TryGetComponent<EnemyMover>(out EnemyMover mover))
+        {
+            mover.ResetWaitingInCage();
+        }
+    }
+
     private IEnumerator LureDogs()
     {
         var visitors = new List<EnemyMover>();

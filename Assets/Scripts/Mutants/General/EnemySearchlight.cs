@@ -3,7 +3,7 @@ using UnityEngine;
 /// This class handles state changes for enemy AI.
 /// </summary>
 /// 
-public enum Priority {Sight = 0, Sound = 1, Smell = 2, None = 999}
+public enum Priority {Event = -1, Sight = 0, Sound = 1, Smell = 2, None = 999}
 public class EnemySearchlight : MonoBehaviour
 {
     public enum AlertState { Idle, Patrol, Suspicious, Alert, LookAround, Stun }
@@ -17,8 +17,10 @@ public class EnemySearchlight : MonoBehaviour
     [SerializeField] protected float idleFacingYAngle = 0f;
 
     [Header("Vision Cone")]
+    [SerializeField] protected bool toggleVisionCone = true;
     [SerializeField] protected float viewDistance = 10f;
     [SerializeField] protected float viewAngle = 60f;      // cone angle
+    [SerializeField] protected float directViewAngle = 20f;
     [SerializeField] protected float eyeHeight;     // raycast origin offset up from pivot
     [SerializeField] protected float coneHeight = -0.96f; // cone mesh offset up from pivot, kept near the floor
     [SerializeField] protected float chaseTurnSpeed = 540f;
@@ -28,10 +30,11 @@ public class EnemySearchlight : MonoBehaviour
     [SerializeField] protected float sweepSpeed = 30f;
 
     [Header("Detection Timing")]
-    [SerializeField] protected float timeToSuspicious = 0.3f;
-    [SerializeField] protected float timeToAlert = 0.6f;   
+    [SerializeField] protected float timeToSuspicious = 1f;
+    [SerializeField] protected float timeToAlert = 2f;   
     [SerializeField] protected float suspicionDecayRate = 1f; 
-    [SerializeField] protected float maxDetectionMultiplier = 3f; 
+    [SerializeField] protected float directSightMultiplier = 3f;
+    [SerializeField] protected float maxProximityDetectionMultiplier = 3f; 
     [SerializeField] protected float loseAlertAfter = 3f; 
     [SerializeField] protected float chaseLostGrace = 0.75f;
     
@@ -44,7 +47,7 @@ public class EnemySearchlight : MonoBehaviour
     [SerializeField] protected float guaranteedStunDist = 3f; // Stun mutant close-up even if it's not looking
     [SerializeField] protected float stunDuration = 1f; // How long stun lasts
     [SerializeField] protected float stunCooldown = 10f; // Time between stuns
-    [SerializeField] private ParticleSystem stunEffects; // Stun VFX
+    [SerializeField] protected ParticleSystem stunEffects; // Stun VFX
 
     [Header("Visuals")]
     [SerializeField] protected Light spotLight;
@@ -54,7 +57,11 @@ public class EnemySearchlight : MonoBehaviour
     protected Color stunColor = Color.pink;
 
     [Header("Sounds")]
-    [SerializeField] protected AudioSource soundSource;
+    [SerializeField, Range(0f, 1f)]
+    protected float mutantSoundVolume = 1f;
+
+    private AudioManager audioManager;
+    private AudioSource mutantLoop;
     [SerializeField] protected AudioClip idleSound;
     [SerializeField] protected AudioClip alertSound; // TODO
     [SerializeField] protected AudioClip stunSound; // TODO
@@ -62,10 +69,14 @@ public class EnemySearchlight : MonoBehaviour
     [Header("Cone Mesh (visible in Game view)")]
     [SerializeField] protected bool showConeMesh = true;
     [SerializeField] protected MeshFilter coneMeshFilter;   // child object's MeshFilter
+    [SerializeField] protected MeshFilter directConeMeshFilter;   // child object's MeshFilter
     [SerializeField] protected MeshRenderer coneMeshRenderer;
+    [SerializeField] protected MeshRenderer directConeMeshRenderer;
     protected int coneRayCount = 24; // resolution of the cone edge
-    protected float coneAlpha = 0.35f;
+    protected float coneAlpha = 0.3f;
+    protected float directConeAlpha = 0.75f;
     protected Mesh coneMesh;
+    protected Mesh directConeMesh;
 
     [Header("Public Fields")]
     public AlertState CurrentState { get; protected set; } = AlertState.Patrol;
@@ -73,8 +84,10 @@ public class EnemySearchlight : MonoBehaviour
     public bool canSeePlayer = false; // Whether the mutant can see the player without obstruction
     public float distanceToPlayer; // Used to increase mutant suspicion gain based on proximity
 
+    public bool isLured = false; // Used when mutant is pathing to cage
 
     [Header("Protected States")]
+    protected EnemyMover mover;
     protected bool hasLineOfSight;
     protected float baseFacingAngle;
     protected float sweepTimer;
@@ -85,13 +98,49 @@ public class EnemySearchlight : MonoBehaviour
     protected bool hasKnownPlayerPosition = false;
     protected Priority currentPriority = Priority.None;
 
+    // Faster detection in direct LOS (vs. periphery)
+    protected bool canSeeDirectly = false;
+
     protected Vector3 lastPosition; // Used to determine where to face while moving
     protected MutantBillboard billboard; // Null on mutants without 8-direction art
+
+
+
+    protected virtual void OnEnable()
+    {
+        // Start() handles the first initialization.
+        if (audioManager != null)
+        {
+            StartCoroutine(ResumeMutantSoundNextFrame());
+        }
+    }
+
+    private System.Collections.IEnumerator ResumeMutantSoundNextFrame()
+    {
+        yield return null;
+
+        if (isActiveAndEnabled && audioManager != null)
+        {
+            UpdateMutantSound();
+        }
+    }
+
+    protected virtual void OnDisable()
+    {
+        // Use the cached manager so cleanup doesn't create a new singleton.
+        if (audioManager != null)
+        {
+            audioManager.StopLoopAttached(ref mutantLoop);
+        }
+
+        mutantLoop = null;
+    }
 
 
     protected virtual void Start()
     {
         player = GameManager.PlayerInstance.transform;
+        mover = GetComponent<EnemyMover>();
         baseFacingAngle = transform.eulerAngles.y;
         lastPosition = transform.position;
         timeSinceLastStun = stunCooldown + stunDuration;
@@ -99,18 +148,20 @@ public class EnemySearchlight : MonoBehaviour
         stunEffects.Stop();
         stunEffects.Clear();
 
+        // Each cone is optional: a mutant without one just skips drawing it.
         if (showConeMesh && coneMeshFilter != null)
         {
             coneMesh = new Mesh { name = "VisionCone" };
             coneMeshFilter.mesh = coneMesh;
         }
-
-        if (soundSource != null && idleSound != null)
+        if (showConeMesh && directConeMeshFilter != null)
         {
-            soundSource.clip = idleSound;
-            soundSource.loop = true;
-            soundSource.Play();
+            directConeMesh = new Mesh { name = "DirectVisionCone" };
+            directConeMeshFilter.mesh = directConeMesh;
         }
+
+        audioManager = AudioManager.Instance;
+        UpdateMutantSound();
     }
 
     protected virtual void Update()
@@ -119,8 +170,12 @@ public class EnemySearchlight : MonoBehaviour
         FaceTowardsMovement();
         canSeePlayer = CanSeePlayer();
         UpdateAlertState(canSeePlayer);
-        UpdateVisual();
-        DrawConeMesh();
+        if (toggleVisionCone)
+        {
+            UpdateVisual();
+            DrawConeMesh();
+            DrawDirectConeMesh();
+        }
     }
 
     protected Vector3 EyePosition => transform.position + Vector3.up * eyeHeight;
@@ -206,6 +261,7 @@ public class EnemySearchlight : MonoBehaviour
 
     protected bool CanSeePlayer()
     {
+        canSeeDirectly = false;
         if (player == null)
         {
             return false;
@@ -244,6 +300,11 @@ public class EnemySearchlight : MonoBehaviour
         {
             return false;
         }
+        
+        if (angleToPlayer <= directViewAngle * 0.5f)
+        {
+            canSeeDirectly = true;
+        }
 
         LastKnownPlayerPosition = player.position;
         hasKnownPlayerPosition = true;
@@ -263,9 +324,9 @@ public class EnemySearchlight : MonoBehaviour
             LastKnownPlayerPosition = player.position;
 
             float proximity = Mathf.Clamp01(1f - distanceToPlayer / viewDistance);
-            float multiplier = 1f + proximity * (maxDetectionMultiplier - 1f);
-
-            detectionMeter += Time.deltaTime * multiplier;
+            float proximityMultiplier = 1f + proximity * (maxProximityDetectionMultiplier - 1f);
+            float directLOSMultiplier = canSeeDirectly ? directSightMultiplier : 1f; 
+            detectionMeter += Time.deltaTime * proximityMultiplier * directLOSMultiplier;
         }
         else
         {
@@ -278,6 +339,16 @@ public class EnemySearchlight : MonoBehaviour
         // Update stun timer
         timeSinceLastStun += Time.deltaTime;
 
+        if (isLured)
+        {
+            if (CurrentState != AlertState.Suspicious && CurrentState != AlertState.Stun)
+            {
+                SetState(AlertState.Suspicious);
+            }
+            // A stun still has to run out while lured, so only a non-stunned mutant skips the switch below.
+            if (CurrentState != AlertState.Stun) return;
+        }
+
         switch (CurrentState)
         {
             case AlertState.Idle :
@@ -287,9 +358,9 @@ public class EnemySearchlight : MonoBehaviour
 
             case AlertState.Suspicious:
                 if (detectionMeter >= timeToAlert) SetState(AlertState.Alert);
-                else if (GetComponent<EnemyMover>().ReachedDestination() && detectionMeter <= 0f) {
+                else if (mover.ReachedDestination() && detectionMeter <= 0f) {
                     SetState(AlertState.LookAround);
-                    GetComponent<EnemyMover>().StartLookAround();
+                    mover.StartLookAround();
                     ResetSuspicion();
                 }
                 break;
@@ -299,12 +370,12 @@ public class EnemySearchlight : MonoBehaviour
 
                 bool reachedLastSeenPosition =
                     lastSeenTimer >= chaseLostGrace &&
-                    GetComponent<EnemyMover>().ReachedDestination();
+                    mover.ReachedDestination();
 
                 if (lostTooLong || reachedLastSeenPosition)
                 {
                     SetState(AlertState.Suspicious);
-                    ReportSense(LastKnownPlayerPosition, Priority.Sight, "Player");
+                    // ReportSense(LastKnownPlayerPosition, Priority.Sight, "Player");
                 }
                 break;
             }
@@ -340,6 +411,46 @@ public class EnemySearchlight : MonoBehaviour
     }
 
     /// <summary>
+    /// Helper for updating what soundtrack a mutant should be playing
+    /// </summary>
+    protected void UpdateMutantSound()
+    {
+        if (audioManager == null || !isActiveAndEnabled)
+            return;
+
+        AudioClip clip;
+
+        switch (CurrentState)
+        {
+            case AlertState.Stun:
+                clip = stunSound;
+                break;
+
+            case AlertState.Suspicious:
+            case AlertState.Alert:
+            case AlertState.LookAround:
+                clip = alertSound;
+                break;
+
+            default:
+                clip = idleSound;
+                break;
+        }
+
+        if (clip == null)
+        {
+            clip = idleSound;
+        }
+
+        audioManager.SetLoopAttached(
+            ref mutantLoop,
+            clip,
+            transform,
+            mutantSoundVolume
+        );
+    }
+
+    /// <summary>
     /// Lets another sense (scent, hearing) point the searchlight at a position.
     /// Raises Patrol to Suspicious and pins the meter there. Never escalates to Alert; only sight does.
     /// </summary>
@@ -367,63 +478,26 @@ public class EnemySearchlight : MonoBehaviour
     protected void SetState(AlertState newState)
     {
         if (CurrentState == newState) return;
+
         AlertState previousState = CurrentState;
         CurrentState = newState;
-        
-        switch(newState)
+
+        switch (newState)
         {
             case AlertState.Idle:
             case AlertState.Patrol:
                 sweepTimer = 0f;
-                if (soundSource != null && idleSound != null)
-                {
-                    soundSource.Stop();
-                    soundSource.clip = idleSound;
-                    soundSource.loop = true;
-                    soundSource.Play();
-                }
                 break;
+
             case AlertState.Suspicious:
                 if (previousState != AlertState.LookAround)
                 {
                     timesLookedAround = 0;
                 }
-                if (soundSource != null && alertSound != null)
-                {
-                    soundSource.Stop();
-                    soundSource.clip = alertSound;
-                    soundSource.loop = true;
-                    soundSource.Play();
-                }
-                break;
-            //  case AlertState.LookAround:
-            //     if (soundSource != null && alertSound != null)
-            //     {
-            //         soundSource.Stop();
-            //         soundSource.clip = alertSound;
-            //         soundSource.loop = true;
-            //         soundSource.Play();
-            //     }
-            //     break;  
-            //  case AlertState.Alert:
-            //     if (soundSource != null && alertSound != null)
-            //     {
-            //         soundSource.Stop();
-            //         soundSource.clip = alertSound;
-            //         soundSource.loop = true;
-            //         soundSource.Play();
-            //     }
-            //     break;          
-            case AlertState.Stun:
-                if (soundSource != null && stunSound != null)
-                {
-                    soundSource.Stop();
-                    soundSource.clip = stunSound;
-                    soundSource.loop = true;
-                    soundSource.Play();
-                }
                 break;
         }
+
+        UpdateMutantSound();
     }
 
     /// <summary>
@@ -465,7 +539,13 @@ public class EnemySearchlight : MonoBehaviour
             Vector3 dir = Quaternion.AngleAxis(angle, Vector3.up) * transform.forward;
 
             float dist = viewDistance;
-            if (Physics.Raycast(eyeWorld, dir, out RaycastHit hit, viewDistance, obstacleMask))
+            if (Physics.Raycast(
+                eyeWorld,
+                dir,
+                out RaycastHit hit,
+                viewDistance,
+                obstacleMask,
+                QueryTriggerInteraction.Ignore))
             {
                 dist = hit.distance;
             }
@@ -494,6 +574,64 @@ public class EnemySearchlight : MonoBehaviour
             coneMeshRenderer.material.color = c;
         }
     }
+    protected void DrawDirectConeMesh()
+    {
+        if (!showConeMesh || directConeMesh == null) return;
+
+        Vector3[] vertices = new Vector3[coneRayCount + 2];
+        int[] triangles = new int[coneRayCount * 3];
+        // Vector3 eyeLocal = Vector3.up * eyeHeight;
+        // vertices[0] = eyeLocal;
+        Vector3 eyeWorld = EyePosition;
+        // Rays start at the eyes so low walls don't cut the cone; the mesh is drawn lower, at coneHeight.
+        Vector3 eyeToCone = Vector3.up * (coneHeight - eyeHeight + 0.01f);
+        vertices[0] = directConeMeshFilter.transform.InverseTransformPoint(eyeWorld + eyeToCone);
+
+        float startAngle = -directViewAngle * 0.5f;
+        float angleStep = directViewAngle / coneRayCount;
+
+        for (int i = 0; i <= coneRayCount; i++)
+        {
+            float angle = startAngle + angleStep * i;
+            Vector3 dir = Quaternion.AngleAxis(angle, Vector3.up) * transform.forward;
+
+            float dist = viewDistance;
+            if (Physics.Raycast(
+                eyeWorld,
+                dir,
+                out RaycastHit hit,
+                viewDistance,
+                obstacleMask,
+                QueryTriggerInteraction.Ignore))
+            {
+                dist = hit.distance;
+            }
+            Vector3 worldPoint = eyeWorld + dir * dist + eyeToCone;
+            vertices[i + 1] =
+                directConeMeshFilter.transform.InverseTransformPoint(worldPoint);        
+        }
+
+        for (int i = 0; i < coneRayCount; i++)
+        {
+            triangles[i * 3] = 0;
+            triangles[i * 3 + 1] = i + 1;
+            triangles[i * 3 + 2] = i + 2;
+        }
+
+        directConeMesh.Clear();
+        directConeMesh.vertices = vertices;
+        directConeMesh.triangles = triangles;
+        directConeMesh.RecalculateNormals();
+        directConeMesh.RecalculateBounds();
+
+        if (directConeMeshRenderer != null)
+        {
+            Color c = GetDetectionColor();
+            c.a = directConeAlpha;
+            directConeMeshRenderer.material.color = c;
+        }
+    }
+
 
     // Chat helped make the cone color stuff prettier
     protected virtual Color GetDetectionColor()
@@ -539,7 +677,8 @@ public class EnemySearchlight : MonoBehaviour
      a new one */
     public void UpdateLookAroundCounter() 
     {
-        timesLookedAround++;
+        timesLookedAround += investigateCount + 1; // Temp fix to make the mutant not look around
+        // timesLookedAround++;
         // Debug.Log("Times wandered: " + timesLookedAround);
     }
 
@@ -574,8 +713,8 @@ public class EnemySearchlight : MonoBehaviour
     /// </summary>
     public virtual void Stun()
     {
-        if ((canSeePlayer || distanceToPlayer <= guaranteedStunDist) 
-        && timeSinceLastStun >= stunCooldown + stunDuration)
+        if ((canSeePlayer || distanceToPlayer <= guaranteedStunDist)) 
+        // && timeSinceLastStun >= stunCooldown + stunDuration)
         {
             // Debug.Log("Successful stun!");
             timeSinceLastStun = 0;
@@ -585,17 +724,7 @@ public class EnemySearchlight : MonoBehaviour
             
         }
         return;
-        if (billboard != null && !billboard.IsShowingFront) return;
-
-        if ((CurrentState == AlertState.Alert || CurrentState == AlertState.Suspicious)
-        && timeSinceLastStun >= stunCooldown + stunDuration)
-        {
-            // Debug.Log("Successful stun!");
-            timeSinceLastStun = 0;
-            SetState(AlertState.Stun);
-            stunEffects.Play();
-            ResetSuspicion();
-        }
+        // if (billboard != null && !billboard.IsShowingFront) return;
     }
 
     /// <summary>

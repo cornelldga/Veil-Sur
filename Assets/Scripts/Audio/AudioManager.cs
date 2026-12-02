@@ -61,6 +61,10 @@ public class AudioManager : MonoBehaviour
     private float _currentAmbienceVolume = 1f;
     private const string SfxVolumeParam = "SFXVolume";
     private const string MusicVolumeParam = "MusicVolume";
+    // PlayerPrefs keys, so volume settings survive scene changes and restarts
+    private const string musicVolumeKey = "MusicVolume";
+    private const string sfxVolumeKey = "SFXVolume";
+    private const string ambienceVolumeKey = "AmbienceVolume";
 
     private float _currentSfxVolume = 1f;
     private float _currentMusicVolume = 1f;
@@ -83,7 +87,10 @@ public class AudioManager : MonoBehaviour
 
     private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
-        StopAllCoroutines();
+        if (musicFade != null)
+        {
+            StopCoroutine(musicFade);
+        }
 
         // A music fade cut off by the scene change was going to end in silence anyway,
         // so finish it: stop the music and put the volume back for the next track.
@@ -122,31 +129,34 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Applies the saved volumes, or the defaults if none have been saved yet.
+    /// </summary>
     private void Start()
     {
-        // Values should later be adjusted to depend on saved values from previous gameplay
-        // Else, a default value
-        SetMusicVolume(0.3f);
-        SetSfxVolume(0.2f);
-        SetAmbienceVolume(0.5f);
+        SetMusicVolume(PlayerPrefs.GetFloat(musicVolumeKey, 0.3f));
+        SetSfxVolume(PlayerPrefs.GetFloat(sfxVolumeKey, 0.2f));
+        SetAmbienceVolume(PlayerPrefs.GetFloat(ambienceVolumeKey, 0.5f));
     }
 
     /// <summary>
-    /// Sets the SFX bus volume. Value is linear (0 = silent, 1 = full volume).
+    /// Sets the SFX bus volume and saves it. Value is linear (0 = silent, 1 = full volume).
     /// </summary>
     public void SetSfxVolume(float linearVolume)
     {
         _currentSfxVolume = linearVolume;
         SetMixerVolume(SfxVolumeParam, linearVolume);
+        PlayerPrefs.SetFloat(sfxVolumeKey, linearVolume);
     }
 
     /// <summary>
-    /// Sets the music bus volume. Value is linear (0 = silent, 1 = full volume).
+    /// Sets the music bus volume and saves it. Value is linear (0 = silent, 1 = full volume).
     /// </summary>
     public void SetMusicVolume(float linearVolume)
     {
         _currentMusicVolume = linearVolume;
         SetMixerVolume(MusicVolumeParam, linearVolume);
+        PlayerPrefs.SetFloat(musicVolumeKey, linearVolume);
     }
 
     public float GetSfxVolume() => _currentSfxVolume;
@@ -184,25 +194,63 @@ public class AudioManager : MonoBehaviour
     /// Fades the music out over <paramref name="duration"/> seconds, then stops it.
     /// Returns the fade so a caller can yield on it, or null if no music is playing.
     /// </summary>
-    public Coroutine FadeOutMusic(float duration)
+    /// <param name="duration">seconds the fade takes</param>
+    /// <param name="unscaledTime">true to keep fading while the game is paused (timeScale 0)</param>
+    public Coroutine FadeOutMusic(float duration, bool unscaledTime = false)
     {
         if (musicSource == null || !musicSource.isPlaying) return null;
 
         CancelFade(ref musicFade);
-        musicFade = StartCoroutine(FadeOutMusicRoutine(duration));
+        musicFade = StartCoroutine(FadeOutMusicRoutine(duration, unscaledTime));
         return musicFade;
     }
 
-    private IEnumerator FadeOutMusicRoutine(float duration)
+    /// <summary>
+    /// Lowers the music source to silent, then stops it and restores its normal volume.
+    /// </summary>
+    /// <param name="duration">seconds the fade takes</param>
+    /// <param name="unscaledTime">true to ignore timeScale</param>
+    private IEnumerator FadeOutMusicRoutine(float duration, bool unscaledTime)
     {
         float startVolume = musicSource.volume;
-        for (float t = 0f; t < duration; t += Time.deltaTime)
+        for (float t = 0f; t < duration; t += unscaledTime ? Time.unscaledDeltaTime : Time.deltaTime)
         {
             musicSource.volume = Mathf.Lerp(startVolume, 0f, t / duration);
             yield return null;
         }
 
         musicSource.Stop();
+        musicSource.volume = musicBaseVolume;
+        musicFade = null;
+    }
+
+    /// <summary>
+    /// Starts a looping music track silent and fades it up to the music source's normal volume
+    /// over unscaled time. The player's saved Music volume still applies through the mixer.
+    /// </summary>
+    /// <param name="clip">the track to play</param>
+    /// <param name="duration">seconds the fade takes</param>
+    public void FadeInMusic(AudioClip clip, float duration)
+    {
+        if (clip == null || musicSource == null) return;
+
+        PlayMusic(clip);
+        musicSource.volume = 0f;
+        musicFade = StartCoroutine(FadeInMusicRoutine(duration));
+    }
+
+    /// <summary>
+    /// Raises the music source from silent to its normal volume, ignoring timeScale.
+    /// </summary>
+    /// <param name="duration">seconds the fade takes</param>
+    private IEnumerator FadeInMusicRoutine(float duration)
+    {
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            musicSource.volume = Mathf.Lerp(0f, musicBaseVolume, t / duration);
+            yield return null;
+        }
+
         musicSource.volume = musicBaseVolume;
         musicFade = null;
     }
@@ -216,10 +264,14 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Sets the ambience bus volume and saves it. Value is linear (0 = silent, 1 = full volume).
+    /// </summary>
     public void SetAmbienceVolume(float linearVolume)
     {
         _currentAmbienceVolume = linearVolume;
         SetMixerVolume(AmbienceVolumeParam, linearVolume);
+        PlayerPrefs.SetFloat(ambienceVolumeKey, linearVolume);
     }
 
     public float GetAmbienceVolume() => _currentAmbienceVolume;
@@ -248,14 +300,14 @@ public class AudioManager : MonoBehaviour
     /// <param name="position"> Where the emission of the audio is in the world </param>
     /// 
     /// 
-    public void PlaySfxAtPosition(AudioClip clip, Vector3 position, float volume = 1f, float pitch = 1f)
+    public void PlaySfxAtPosition(AudioClip clip, Vector3 position, float volume = 1f, float pitch = 1f, float minDistanceOverride = -1f)
     {
         if (clip == null) return;
 
         AudioSource source = GetAvailableSource();
         source.transform.SetParent(transform);
         source.transform.position = position;
-        PlayOnSource(source, clip, volume, pitch);
+        PlayOnSource(source, clip, volume, pitch, false, minDistanceOverride);
     }
 
     /// <summary>
@@ -263,15 +315,82 @@ public class AudioManager : MonoBehaviour
     /// footsteps) by parenting a pooled AudioSource to it for the duration of playback.
     /// Returns the playing source so the caller can stop it early, or null if nothing played.
     /// </summary>
-    public AudioSource PlaySfxAttached(AudioClip clip, Transform attachTo, float volume = 1f, float pitch = 1f)
+    public AudioSource PlaySfxAttached(AudioClip clip, Transform attachTo, float volume = 1f, float pitch = 1f, float minDistanceOverride = -1f)
     {
         if (clip == null || attachTo == null) return null;
 
         AudioSource source = GetAvailableSource();
         source.transform.SetParent(attachTo, false);
         source.transform.localPosition = Vector3.zero;
-        PlayOnSource(source, clip, volume, pitch);
+        PlayOnSource(source, clip, volume, pitch, false, minDistanceOverride);
         return source;
+    }
+
+    /// <summary>
+    /// Plays a looping 3D sound that follows a moving transform (e.g.
+    /// footsteps) by parenting a pooled AudioSource to it for the duration of playback.
+    /// Returns the playing source so the caller can stop it early, or null if nothing played.
+    /// </summary>
+    public AudioSource PlayMusicAttached(AudioClip clip, Transform attachTo, float volume = 1f, float pitch = 1f)
+    {
+        if (clip == null || attachTo == null) return null;
+
+        AudioSource source = GetAvailableSource();
+        source.transform.SetParent(attachTo, false);
+        source.transform.localPosition = Vector3.zero;
+        PlayOnSource(source, clip, volume, pitch, true);
+        return source;
+    }
+
+    /// <summary>
+    /// Change what's currently playing on a sound source. Used for mutants
+    /// </summary>
+    public void SetLoopAttached(
+    ref AudioSource source,
+    AudioClip clip,
+    Transform attachTo,
+    float volume = 1f,
+    float pitch = 1f)
+    {
+        // A missing clip means silence.
+        if (clip == null || attachTo == null)
+        {
+            StopLoopAttached(ref source);
+            return;
+        }
+
+        if (source == null)
+        {
+            source = PlayMusicAttached(clip, attachTo, volume, pitch);
+            return;
+        }
+
+        source.volume = volume;
+        source.pitch = pitch;
+
+        // Preserve playback when transitioning between states
+        // that use the same sound.
+        if (source.clip == clip && source.loop && source.isPlaying)
+            return;
+
+        source.Stop();
+        source.clip = clip;
+        source.loop = true;
+        source.Play();
+
+        // Don't call PlayOnSource here: the source already has
+        // a ReclaimWhenFinished coroutine watching it.
+    }
+    public void StopLoopAttached(ref AudioSource source)
+    {
+        if (source != null)
+        {
+            source.Stop();
+            source.loop = false;
+        }
+
+        // ReclaimWhenFinished handles reparenting and pooling later.
+        source = null;
     }
 
     private AudioSource CreatePooledSource()
@@ -295,15 +414,19 @@ public class AudioManager : MonoBehaviour
         return availableSources.Count > 0 ? availableSources.Dequeue() : CreatePooledSource();
     }
 
-    private void PlayOnSource(AudioSource source, AudioClip clip, float volume, float pitch)
+    /// <param name="minDistanceOverride">Distance the sound stays at full volume before fading. Higher = louder from afar. Negative uses the pool default.</param>
+    private void PlayOnSource(AudioSource source, AudioClip clip, float volume, float pitch, bool loop = false, float minDistanceOverride = -1f)
     {
+        source.minDistance = minDistanceOverride > 0f ? minDistanceOverride : minDistance;
         source.clip = clip;
         source.volume = volume;
         source.pitch = pitch;
+        source.loop = loop;
         source.Play();
 
         StartCoroutine(ReclaimWhenFinished(source));
     }
+    
 
     /// <summary>
     /// Plays a non-positional UI sound.
@@ -324,17 +447,25 @@ public class AudioManager : MonoBehaviour
 
     private IEnumerator ReclaimWhenFinished(AudioSource source)
     {
-        yield return new WaitWhile(() => source != null && source.isPlaying);
+        // Keep looping sources reserved until StopLoopAttached()
+        // explicitly sets loop = false.
+        // Non-looping sounds are reclaimed when playback finishes.
+        yield return new WaitWhile(() =>
+            source != null && (source.loop || source.isPlaying));
 
         if (source == null)
-        {
             yield break;
-        }
+
+        source.Stop();
+        source.clip = null;
+        source.loop = false;
 
         source.transform.SetParent(transform);
         source.transform.localPosition = Vector3.zero;
         source.spatialBlend = 1f;
+        source.minDistance = minDistance;
         source.clip = null;
+
         availableSources.Enqueue(source);
     }
 
