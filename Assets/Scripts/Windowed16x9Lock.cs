@@ -27,13 +27,17 @@ public class Windowed16x9BuildEnforcer : IPreprocessBuildWithReport
 {
     public int callbackOrder => 0;
 
+    /// <summary>
+    /// Forces the 1920x1080 windowed defaults before every build while leaving the OS fullscreen shortcut enabled.
+    /// </summary>
+    /// <param name="report">The build report supplied by Unity.</param>
     public void OnPreprocessBuild(BuildReport report)
     {
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth = Windowed16x9Lock.Width;
         PlayerSettings.defaultScreenHeight = Windowed16x9Lock.Height;
         PlayerSettings.resizableWindow = false;
-        PlayerSettings.allowFullscreenSwitch = false;
+        PlayerSettings.allowFullscreenSwitch = true;
     }
 }
 #endif
