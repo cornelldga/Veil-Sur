@@ -41,6 +41,12 @@ public class EnemyMover : MonoBehaviour
 
     public bool IsNoticePausing => Time.time < noticePauseUntil;
 
+    /// <summary>
+    /// Whether touching the player ends the game. Subclasses add their own conditions.
+    /// </summary>
+    protected virtual bool CanKillPlayer =>
+        searchlight.CurrentState != EnemySearchlight.AlertState.Stun && !waitingInCage;
+
     [Header("Investigate")]
     /** How long the mutant waits at a wander point before choosing a new one */
     [SerializeField] protected float waitTime = 2f;
@@ -110,8 +116,7 @@ public class EnemyMover : MonoBehaviour
         if (PlayerHidden) isCollidingPlayer = false;
 
         // Kill player if they're colliding with mutant after stun expires
-        if (isCollidingPlayer && !PlayerHidden && !waitingInCage &&
-        searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
+        if (isCollidingPlayer && !PlayerHidden && CanKillPlayer)
         {
             GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
         }
@@ -472,8 +477,7 @@ public class EnemyMover : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             isCollidingPlayer = true;
-            if (!PlayerHidden && searchlight.CurrentState != EnemySearchlight.AlertState.Stun
-            && !waitingInCage)
+            if (!PlayerHidden && CanKillPlayer)
             {
                 GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
             }
