@@ -84,6 +84,9 @@ public class ElevatorController : MonoBehaviour
     private Coroutine autoCloseRoutine;
     public ElevatorDirection? QueuedFloor => queuedFloor;
 
+    // arrival includes doors opening so dialogue doesn't start until doors open
+    public bool IsArrivalInProgress => arrivalInProgress || doorsOpening;
+
     /// <summary>
     /// Finds the companion components, hides the ride effects, and starts the
     /// arrival if the Player came here by elevator.

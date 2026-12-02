@@ -11,6 +11,8 @@ public class Photo : MonoBehaviour
     private string subjectId;
 
     public Texture ImageTexture => image;
+    public const string DocumentScanSubjectId = "DocumentScan";
+    public const string DocumentScanPrefix = "scan:";
 
     public string SubjectId()
     {
@@ -19,7 +21,11 @@ public class Photo : MonoBehaviour
 
     public bool HasSubject(string subjectId)
     {
-        return this.subjectId == subjectId;
+        if (this.subjectId == subjectId) return true;
+        if (this.subjectId == null || !this.subjectId.StartsWith(DocumentScanPrefix, System.StringComparison.Ordinal)) return false;
+
+        // A scan also matches its original document, for the later document questions.
+        return subjectId == DocumentScanSubjectId || this.subjectId.Substring(DocumentScanPrefix.Length) == subjectId;
     }
 
     public void SetImage(Texture2D image)
