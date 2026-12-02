@@ -371,6 +371,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8122762717042905871, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1390213359113408008}
+    - targetCorrespondingSourceObject: {fileID: 8122762717042905871, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5728193046182736401}
   m_SourcePrefab: {fileID: 100100000, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
 --- !u!23 &2056800535715123537 stripped
 MeshRenderer:
@@ -413,6 +416,29 @@ MonoBehaviour:
   wallMask:
     serializedVersion: 2
     m_Bits: 512
+--- !u!114 &5728193046182736401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2184192572823106185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62c5bd22ba9a40949e17e3456d5bf4fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DogSounds
+  soundMinDistance: 8.59
+  barkClip: {fileID: 8300000, guid: 4bb323c02699ea343af36809a7e62ec2, type: 3}
+  barkVolume: 1
+  barkIntervalRange: {x: 2.33, y: 8.03}
+  barkPitchRange: {x: 0.92, y: 1.08}
+  barkWhilePatrolling: 1
+  footstepClip: {fileID: 8300000, guid: 402f4cea2dec70f4998cac78c3295eae, type: 3}
+  footstepVolume: 4.27
+  moveSpeedThreshold: 0.2
+  walkStepPitch: 1
+  chaseStepPitch: 1.2
 --- !u!4 &3716497884301373093 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6729979933643099939, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}

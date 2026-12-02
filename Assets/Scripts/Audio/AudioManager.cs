@@ -251,14 +251,14 @@ public class AudioManager : MonoBehaviour
     /// <param name="position"> Where the emission of the audio is in the world </param>
     /// 
     /// 
-    public void PlaySfxAtPosition(AudioClip clip, Vector3 position, float volume = 1f, float pitch = 1f)
+    public void PlaySfxAtPosition(AudioClip clip, Vector3 position, float volume = 1f, float pitch = 1f, float minDistanceOverride = -1f)
     {
         if (clip == null) return;
 
         AudioSource source = GetAvailableSource();
         source.transform.SetParent(transform);
         source.transform.position = position;
-        PlayOnSource(source, clip, volume, pitch);
+        PlayOnSource(source, clip, volume, pitch, false, minDistanceOverride);
     }
 
     /// <summary>
@@ -266,14 +266,14 @@ public class AudioManager : MonoBehaviour
     /// footsteps) by parenting a pooled AudioSource to it for the duration of playback.
     /// Returns the playing source so the caller can stop it early, or null if nothing played.
     /// </summary>
-    public AudioSource PlaySfxAttached(AudioClip clip, Transform attachTo, float volume = 1f, float pitch = 1f)
+    public AudioSource PlaySfxAttached(AudioClip clip, Transform attachTo, float volume = 1f, float pitch = 1f, float minDistanceOverride = -1f)
     {
         if (clip == null || attachTo == null) return null;
 
         AudioSource source = GetAvailableSource();
         source.transform.SetParent(attachTo, false);
         source.transform.localPosition = Vector3.zero;
-        PlayOnSource(source, clip, volume, pitch);
+        PlayOnSource(source, clip, volume, pitch, false, minDistanceOverride);
         return source;
     }
 
@@ -365,8 +365,10 @@ public class AudioManager : MonoBehaviour
         return availableSources.Count > 0 ? availableSources.Dequeue() : CreatePooledSource();
     }
 
-    private void PlayOnSource(AudioSource source, AudioClip clip, float volume, float pitch, bool loop = false)
+    /// <param name="minDistanceOverride">Distance the sound stays at full volume before fading. Higher = louder from afar. Negative uses the pool default.</param>
+    private void PlayOnSource(AudioSource source, AudioClip clip, float volume, float pitch, bool loop = false, float minDistanceOverride = -1f)
     {
+        source.minDistance = minDistanceOverride > 0f ? minDistanceOverride : minDistance;
         source.clip = clip;
         source.volume = volume;
         source.pitch = pitch;
@@ -412,6 +414,8 @@ public class AudioManager : MonoBehaviour
         source.transform.SetParent(transform);
         source.transform.localPosition = Vector3.zero;
         source.spatialBlend = 1f;
+        source.minDistance = minDistance;
+        source.clip = null;
 
         availableSources.Enqueue(source);
     }

@@ -76,6 +76,18 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 13
       objectReference: {fileID: 0}
+    - target: {fileID: 5728193046182736401, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
+      propertyPath: barkVolume
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5728193046182736401, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
+      propertyPath: footstepVolume
+      value: 1.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5728193046182736401, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
+      propertyPath: soundMinDistance
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 3920839090453783550, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
     - {fileID: 8302148578949936598, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
@@ -143,7 +155,7 @@ MonoBehaviour:
   stunEffects: {fileID: 1733657104015836177}
   spotLight: {fileID: 0}
   soundSource: {fileID: 5306431972337956721}
-  idleSound: {fileID: 8300000, guid: 58bc504aa93206b48939334fd3242e2a, type: 3}
+  idleSound: {fileID: 0}
   alertSound: {fileID: 0}
   stunSound: {fileID: 0}
   showConeMesh: 1
