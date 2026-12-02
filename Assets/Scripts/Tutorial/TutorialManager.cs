@@ -192,11 +192,8 @@ public class TutorialManager : MonoBehaviour
     private void Start()
     {
         playerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
-        if (UIManager.Instance != null && GameManager.Instance !=null)
-        {
-            promptText = UIManager.Instance.tutorialText;
+        if (GameManager.Instance != null)
             GameManager.Instance.RegisterText(promptText);
-        }
 
         promptText.text = "";
         SetPromptAlpha(0f);
