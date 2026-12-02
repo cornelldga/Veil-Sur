@@ -3,6 +3,7 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 /// <summary>
 /// Shows a tutorial prompt at a time 
@@ -12,12 +13,14 @@ public class TutorialManager : MonoBehaviour
     [Tooltip("Text that displays the current tutorial prompt")]
     [SerializeField] private TMP_Text promptText;
 
-    [Tooltip("background color")]
-    [SerializeField] private Color backgroundColor = Color.white;
-    [Tooltip("padding")]
-    [SerializeField] private Vector4 backgroundPadding = new(16f, 16f, 8f, 8f);
-    [Tooltip("highlight color behind key names")]
-    [SerializeField] private Color keyHighlightColor = new(0.9f, 0.5f, 0.1f, 1f);
+    [Tooltip("Optional background panel Image behind the tutorial prompt")]
+    [SerializeField] private Image backgroundImage;
+    [Tooltip("Optional CanvasGroup on the prompt container so background and text fade together")]
+    [SerializeField] private CanvasGroup containerCanvasGroup;
+    [Tooltip("Background panel color")]
+    [SerializeField] private Color backgroundColor = new(0.06f, 0.06f, 0.08f, 0.88f);
+    [Tooltip("Highlight color behind key names")]
+    [SerializeField] private Color keyHighlightColor = new(0.9f, 0.5f, 0.1f, 0.45f);
 
     [Tooltip("Seconds for the prompt to fade in or out")]
     [SerializeField] private float fadeDuration = 0.4f;
@@ -26,7 +29,7 @@ public class TutorialManager : MonoBehaviour
     [Tooltip("Speed of movement")]
     [SerializeField] private float moveSpeed = 1f;
 
-    // seconds the player must hold spring for before the sprint step completes.
+    // seconds the player must hold sprint for before the sprint step completes.
     private const float SprintHoldDuration = .5f;
 
     // How long sprint has been held continuously; resets when released.
@@ -62,7 +65,6 @@ public class TutorialManager : MonoBehaviour
             case 19: return "Click upload to check how many of your links are correct.";
             case 20: return "New questions appeared! Click the arrow to turn to the next page of your notebook.";
             case 21: return "Close your notebook.";
-            // Maybe in the above ^ prompt we'll include a picture of the interact icon.
             // Pause isn't an input action (GameManager reads the ESC key directly), so it can't be looked up like the others.
             case 22: return $"You can always pause by pressing <mark={KeyMarkHex} padding=\"6,6,1,1\">ESC</mark> and change keybinds in settings.";
 
@@ -71,16 +73,6 @@ public class TutorialManager : MonoBehaviour
     }
 
     private string KeyMarkHex => "#" + ColorUtility.ToHtmlStringRGBA(keyHighlightColor);
-    private string BackgroundMarkHex => "#" + ColorUtility.ToHtmlStringRGBA(backgroundColor);
-
-    /// <summary>
-    /// whole prompt with background color and padding
-    /// </summary>
-    private string WrapWithBackground(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return text;
-        return $"<mark={BackgroundMarkHex} padding=\"{backgroundPadding.x},{backgroundPadding.y},{backgroundPadding.z},{backgroundPadding.w}\">{text}</mark>";
-    }
 
     /// <summary>
     /// Readable name of the key(s) currently bound to an action, from the shared (rebindable) controls.
@@ -115,15 +107,12 @@ public class TutorialManager : MonoBehaviour
     private const string PlantSubjectId = "Plant"; 
     private int photoCountAtStepStart;
     private PlayerControls controls;
-    private RectTransform promptRect;
+    private RectTransform containerRect;
     private Vector2 basePosition;
     private bool hasSeenDialogue;
     private bool tutorialStarted;
     private bool uploadClicked;
     private PlayerState playerState;
-
-    [Tooltip("y position the tutorial prompt moves to when notebook open")]
-    [SerializeField] private float notebookOpenY = 350f;
 
     /// <summary>
     /// how other scripts can reach the tutorial (null in levels without one)
@@ -160,30 +149,54 @@ public class TutorialManager : MonoBehaviour
     {
         step = Mathf.Clamp(savedStep, 0, PromptCount);
         tutorialStarted = started;
-        // The opening dialogue already started (or was skipped because it was saved as played),
-        // so the tutorial begins as soon as no dialogue is showing.
         hasSeenDialogue = true;
         photoCountAtStepStart = PhotoStorage.Instance.GetTotalOwnedPhotoCount();
         promptText.text = "";
-        promptText.alpha = 0f;
+        SetPromptAlpha(0f);
     }
 
     private void Awake()
     {
         Instance = this;
-        // Shared instance, so the player's rebinds apply. Other scripts own its enable/disable state.
         controls = GameManager.Controls;
-        // The prompt is display-only; don't let it swallow clicks meant for UI underneath it (e.g. the notebook's page arrow).
+
+        // The prompt is display-only; don't let it swallow clicks meant for UI underneath it.
         promptText.raycastTarget = false;
-        promptRect = promptText.rectTransform;
-        basePosition = promptRect.anchoredPosition;
+
+        if (backgroundImage == null)
+            backgroundImage = GetComponent<Image>();
+
+        if (backgroundImage != null)
+        {
+            backgroundImage.color = backgroundColor;
+            backgroundImage.raycastTarget = false;
+        }
+
+        if (containerCanvasGroup == null)
+            containerCanvasGroup = GetComponent<CanvasGroup>();
+
+        if (containerCanvasGroup != null)
+        {
+            containerCanvasGroup.blocksRaycasts = false;
+            containerCanvasGroup.interactable = false;
+        }
+
+        // Move the container RectTransform if a background Image is attached to it; otherwise move promptText.
+        containerRect = backgroundImage != null
+            ? backgroundImage.rectTransform
+            : promptText.rectTransform;
+
+        basePosition = containerRect.anchoredPosition;
     }
 
     private void Start()
     {
         playerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
+        if (GameManager.Instance != null)
+            GameManager.Instance.RegisterText(promptText);
+
         promptText.text = "";
-        promptText.alpha = 0f;
+        SetPromptAlpha(0f);
     }
 
     private void Update()
@@ -233,17 +246,11 @@ public class TutorialManager : MonoBehaviour
         UploadScript.Uploaded -= OnUploaded;
     }
 
-    /// <summary>
-    /// remembers that the player clicked upload during the current step
-    /// </summary>
     private void OnUploaded()
     {
         uploadClicked = true;
     }
 
-    /// <summary>
-    /// true once every visible question slot in the notebook has a photo, which is what enables upload
-    /// </summary>
     private static bool AllQuestionSlotsFilled()
     {
         if (UIManager.Instance.Notebook == null) return false;
@@ -258,9 +265,6 @@ public class TutorialManager : MonoBehaviour
         return hasQuestions;
     }
 
-    /// <summary>
-    /// true while the current step is finished by taking a new photo instead of deleting or filling storage
-    /// </summary>
     private bool IsTakePhotoStep()
     {
         return (step >= 3 && step <= 7) || step == 15;
@@ -295,13 +299,30 @@ public class TutorialManager : MonoBehaviour
             case 17: return state == GameManager.GameState.NOTEBOOK;
             case 18: return AllQuestionSlotsFilled();
             case 19: return uploadClicked;
-            // closing the notebook also moves on, so the player can't get stuck if no second page has questions yet
             case 20: return state != GameManager.GameState.NOTEBOOK ||
                 (UIManager.Instance.Notebook != null && UIManager.Instance.Notebook.CurrentPageIndex > 0);
             case 21: return state != GameManager.GameState.NOTEBOOK;
-            case 22: return state == GameManager.GameState.PAUSED; // ESC pauses the game
+            case 22: return state == GameManager.GameState.PAUSED;
             default: return false;
         }
+    }
+
+    private void SetPromptAlpha(float alpha)
+    {
+        if (containerCanvasGroup != null)
+        {
+            containerCanvasGroup.alpha = alpha;
+            promptText.alpha = 1f;
+        }
+        else
+        {
+            promptText.alpha = alpha;
+        }
+    }
+
+    private float GetPromptAlpha()
+    {
+        return containerCanvasGroup != null ? containerCanvasGroup.alpha : promptText.alpha;
     }
 
     /// <summary>
@@ -309,13 +330,14 @@ public class TutorialManager : MonoBehaviour
     /// </summary>
     private void UpdatePromptFade()
     {
-        string wantedText = step < PromptCount ? WrapWithBackground(GetPrompt(step)) : "";
+        string wantedText = step < PromptCount ? GetPrompt(step) : "";
         float fadeStep = Time.unscaledDeltaTime / fadeDuration;
+        float currentAlpha = GetPromptAlpha();
 
         if (promptText.text != wantedText)
         {
-            promptText.alpha = Mathf.MoveTowards(promptText.alpha, 0f, fadeStep);
-            if (promptText.alpha == 0f)
+            SetPromptAlpha(Mathf.MoveTowards(currentAlpha, 0f, fadeStep));
+            if (GetPromptAlpha() == 0f)
             {
                 promptText.text = wantedText;
             }
@@ -323,7 +345,7 @@ public class TutorialManager : MonoBehaviour
         else
         {
             float target = wantedText == "" ? 0f : 1f;
-            promptText.alpha = Mathf.MoveTowards(promptText.alpha, target, fadeStep);
+            SetPromptAlpha(Mathf.MoveTowards(currentAlpha, target, fadeStep));
         }
     }
 
@@ -333,12 +355,10 @@ public class TutorialManager : MonoBehaviour
     private void MoveUpandDown()
     {
         bool notebookOpen = GameManager.Instance.state == GameManager.GameState.NOTEBOOK;
-        // Opening the notebook moves it to the top of the canvas (NotebookController), which would cover the prompt, so stay above it.
         if (notebookOpen && transform.parent != null && transform.GetSiblingIndex() != transform.parent.childCount - 1)
             transform.SetAsLastSibling();
-        float y = notebookOpen ? notebookOpenY : basePosition.y;
         float offset = Mathf.Sin(Time.unscaledTime * moveSpeed * Mathf.PI * 2f) * amplitude;
-        promptRect.anchoredPosition = new Vector2(basePosition.x, y) + new Vector2(0f, offset);
+        containerRect.anchoredPosition = new Vector2(basePosition.x, basePosition.y) + new Vector2(0f, offset);
     }
 
 }
