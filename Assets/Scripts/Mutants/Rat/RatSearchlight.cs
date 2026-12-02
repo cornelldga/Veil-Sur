@@ -24,6 +24,11 @@ public class RatSearchlight : EnemySearchlight
     }
 
     /// <summary>
+    /// The rat is blind, so the camera flash does nothing.
+    /// </summary>
+    public override void Stun() { }
+
+    /// <summary>
     /// Tracks distance to the player for the heart monitor, and moves between walking to a
     /// sound, searching around it, and patrolling. No sight check.
     /// </summary>

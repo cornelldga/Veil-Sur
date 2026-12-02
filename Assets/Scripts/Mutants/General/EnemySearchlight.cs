@@ -572,7 +572,7 @@ public class EnemySearchlight : MonoBehaviour
     /// Called on camera flash to stun the mutant during chase.
     /// Billboarded mutants only get stunned while showing their front sprite.
     /// </summary>
-    public void Stun()
+    public virtual void Stun()
     {
         if ((canSeePlayer || distanceToPlayer <= guaranteedStunDist) 
         && timeSinceLastStun >= stunCooldown + stunDuration)
