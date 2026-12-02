@@ -96,14 +96,14 @@ public class RatMover : EnemyMover
 
         foreach (Collider col in solidColliders) col.enabled = false;
 
-        agent.speed = undergroundSpeed;
-        agent.isStopped = false;
+        // Off the NavMesh so the tunnel runs straight under walls instead of pathing around them.
+        agent.enabled = false;
         PickEmergeTarget();
         if (undergroundTrail != null) undergroundTrail.Play();
     }
 
     /// <summary>
-    /// Follows the sound while underground and surfaces on reaching the emerge point.
+    /// Moves in a straight line toward the emerge point, ignoring walls, and surfaces on arrival.
     /// </summary>
     private void Tunnel()
     {
@@ -114,7 +114,10 @@ public class RatMover : EnemyMover
             if (Vector3.Distance(hearing.LatestPlayerSound, emergeTarget) > emergeRadius) PickEmergeTarget();
         }
 
-        if (!agent.pathPending && agent.remainingDistance <= waypointTolerance) Emerge();
+        // The root rides baseOffset above the floor, same as when the agent moves it.
+        Vector3 goal = emergeTarget + Vector3.up * agent.baseOffset;
+        transform.position = Vector3.MoveTowards(transform.position, goal, undergroundSpeed * Time.deltaTime);
+        if (transform.position == goal) Emerge();
     }
 
     /// <summary>
@@ -124,8 +127,7 @@ public class RatMover : EnemyMover
     {
         emergeTarget = TryFindEmergePoint(hearing.LatestPlayerSound, out Vector3 found)
             ? found
-            : transform.position;
-        agent.SetDestination(emergeTarget);
+            : transform.position - Vector3.up * agent.baseOffset;
     }
 
     /// <summary>
@@ -133,6 +135,8 @@ public class RatMover : EnemyMover
     /// </summary>
     private void Emerge()
     {
+        agent.enabled = true;
+        agent.Warp(emergeTarget);
         SpawnDigEffect(transform.position);
         if (undergroundTrail != null) undergroundTrail.Stop();
 
