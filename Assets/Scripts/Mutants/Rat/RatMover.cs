@@ -10,7 +10,7 @@ public class RatMover : EnemyMover
 {
     [Header("Burrow")]
     [Tooltip("Tunneling speed while underground.")]
-    [SerializeField] private float undergroundSpeed = 4f;
+    [SerializeField] private float undergroundSpeed = 7f;
     [Tooltip("Seconds after surfacing before a sound can make it burrow again.")]
     [SerializeField] private float burrowCooldown = 5f;
     [Tooltip("How far from the latest sound it can surface.")]
