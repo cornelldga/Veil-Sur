@@ -6,12 +6,15 @@ public class Door : MonoBehaviour, Interactable
     [Header("Door Components")]
     [Tooltip("The moving slab child transform")]
     [SerializeField] private Transform doorSlab;
+    [SerializeField] private Collider doorSlabCollider;
 
     [Header("Movement Settings")]
     [Tooltip("Magnitude of the swing angle in degrees (e.g. 90)")]
     [SerializeField] private float openAngle = 90f;
     [SerializeField] private float minOpenSpeed = 2.5f;
     [SerializeField] private float maxOpenSpeed = 7.5f;
+    [SerializeField] private float minMutantOpenSpeed = 0.5f;
+    [SerializeField] private float maxMutantOpenSpeed = 1.0f;
     [SerializeField] private float minOpenSpeedVelocity = 5f;
     [SerializeField] private float maxOpenSpeedVelocity = 10f;
 
@@ -38,6 +41,10 @@ public class Door : MonoBehaviour, Interactable
     [SerializeField] private Collider visionBlocker;
     // Door must open this far before vision through the doorway is allowed.
     [SerializeField] private float visionClearAngle = 10f;
+    // Door must open this far before the mutant can walk through.
+    [SerializeField] private float passageClearAngle = 80f;
+    // Used to check whether door is in the way of a mutant's path
+    [SerializeField] private Collider passageCheckVolume;
 
     [Header("SFX")]
     [SerializeField] private AudioClip doorSound;
@@ -141,6 +148,11 @@ public class Door : MonoBehaviour, Interactable
         }
     }
 
+    public bool IsPassageClear =>
+        doorSlab != null &&
+        Quaternion.Angle(closedRotation, doorSlab.localRotation)
+            >= passageClearAngle;
+
     /// <summary>
     /// Automatically open itself if a mutant is in its vicinity
     /// </summary>
@@ -158,7 +170,10 @@ public class Door : MonoBehaviour, Interactable
 
         foreach (Collider hitCollider in hitColliders)
         {
-            Transform mutant = hitCollider.transform;
+            EnemyMover mover = hitCollider.GetComponentInParent<EnemyMover>();
+            if (mover == null) continue;
+
+            Transform mutant = mover.transform;
 
             Vector3 startPos = frameTransform.position + Vector3.up * raycastHeight;
             Vector3 targetPos = hitCollider.bounds.center;
@@ -201,16 +216,32 @@ public class Door : MonoBehaviour, Interactable
                     StopCoroutine(rotateCoroutine);
                     rotateCoroutine = null;
                 }
-                float mutantSpeed = mutant.gameObject.GetComponent<EnemyMover>().getSpeed();
-                float adjustedSpeed = Mathf.Clamp(mutantSpeed, minOpenSpeedVelocity, maxOpenSpeedVelocity);
-                openSpeed = 
-                ((adjustedSpeed - minOpenSpeedVelocity) 
-                / (maxOpenSpeedVelocity - minOpenSpeedVelocity)
-                * (maxOpenSpeed - minOpenSpeed)) + minOpenSpeed;
+
+                float mutantSpeed = mover.getSpeed();
+
+                float speedFraction = Mathf.InverseLerp(
+                    minOpenSpeedVelocity,
+                    maxOpenSpeedVelocity,
+                    mutantSpeed
+                );
+
+                openSpeed = Mathf.Lerp(
+                    minMutantOpenSpeed,
+                    maxMutantOpenSpeed,
+                    speedFraction
+                );
+
                 Open(mutant);
             }
 
-            return;
+            // Keep requesting a wait until the slab has cleared the passage.
+            if (!IsPassageClear &&
+                mover.IsDoorBlockingPath(passageCheckVolume))
+            {
+                mover.WaitForDoor();
+            }
+
+            // No return here: process the other mutants too.
         }
     }
 
