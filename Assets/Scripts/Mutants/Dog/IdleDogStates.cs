@@ -44,11 +44,12 @@ public class IdleDogStates : EnemySearchlight
         
         if (isLured)
         {
-            if (CurrentState != AlertState.Suspicious || CurrentState != AlertState.Stun)
+            if (CurrentState != AlertState.Suspicious && CurrentState != AlertState.Stun)
             {
                 SetState(AlertState.Suspicious);
             }
-            return;
+            // A stun still has to run out while lured, so only a non-stunned mutant skips the switch below.
+            if (CurrentState != AlertState.Stun) return;
         }
 
         switch (CurrentState)
