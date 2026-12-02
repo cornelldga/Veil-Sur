@@ -2129,7 +2129,7 @@ PrefabInstance:
     - target: {fileID: 7316898121491863721, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
       propertyPath: levelOneAmbience
       value: 
-      objectReference: {fileID: 8300000, guid: 7132bdf75a9964f13b3a6840b490e044, type: 3}
+      objectReference: {fileID: 8300000, guid: 312c0ecec5c21e340bf41020dbd97cc2, type: 3}
     - target: {fileID: 7450253034250995934, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
       propertyPath: m_LocalPosition.x
       value: -4.02408
@@ -8797,7 +8797,7 @@ MonoBehaviour:
   m_LayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_UseGeometry: 0
+  m_UseGeometry: 1
   m_DefaultArea: 0
   m_GenerateLinks: 0
   m_IgnoreNavMeshAgent: 1
@@ -8805,7 +8805,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
+  m_VoxelSize: 0.1
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 19da5c144479140a6875d7e0bb4c39e3, type: 2}
   m_BuildHeightMesh: 0
@@ -10840,8 +10840,6 @@ Transform:
   - {fileID: 982515609}
   - {fileID: 121341460}
   - {fileID: 1330573319}
-  - {fileID: 2102612033}
-  - {fileID: 1496371249}
   m_Father: {fileID: 286408027}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &660094581
@@ -37329,6 +37327,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8395548920367012387, guid: ec579d5911de29f44a09eba89ad59a6b, type: 3}
+      propertyPath: nextScene
+      value: LevelTwo
+      objectReference: {fileID: 0}
     - target: {fileID: 8734475295925604246, guid: ec579d5911de29f44a09eba89ad59a6b, type: 3}
       propertyPath: m_Name
       value: Elevator
@@ -39972,11 +39974,6 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 4243950153515991373, guid: 6869978d8326bd8448412fda382fe12d, type: 3}
   m_PrefabInstance: {fileID: 2098400000}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &2102612033 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 706eebb76250d44f5abbf88ee32d36cc, type: 3}
-  m_PrefabInstance: {fileID: 1496371247}
   m_PrefabAsset: {fileID: 0}
 --- !u!43 &2104435604
 Mesh:

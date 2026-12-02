@@ -27,7 +27,7 @@ public class IdleDogStates : EnemySearchlight
             lastSeenTimer = 0f;
             LastKnownPlayerPosition = player.position;
             float proximity = Mathf.Clamp01(1f - distanceToPlayer / viewDistance);
-            float multiplier = 1f + proximity * (maxDetectionMultiplier - 1f);
+            float multiplier = 1f + proximity * (maxProximityDetectionMultiplier - 1f);
 
             detectionMeter += Time.deltaTime * multiplier;
         }
@@ -82,14 +82,16 @@ public class IdleDogStates : EnemySearchlight
             case AlertState.Stun:
                 if (timeSinceLastStun >= stunDuration)
                 {
-                    if (LastKnownPlayerPosition != null)
+                    stunEffects.Stop();
+                    stunEffects.Clear();
+                    if (hasKnownPlayerPosition)
                     {
                         SetState(AlertState.Suspicious);
                         ReportSense(LastKnownPlayerPosition, Priority.Sight, "Player");
                     }
                     else
                     {
-                        SetState(AlertState.Idle);
+                        SetState(AlertState.Patrol);
                     }
                     
                 }

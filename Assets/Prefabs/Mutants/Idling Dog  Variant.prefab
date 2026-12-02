@@ -76,6 +76,18 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 13
       objectReference: {fileID: 0}
+    - target: {fileID: 5728193046182736401, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
+      propertyPath: barkVolume
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5728193046182736401, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
+      propertyPath: footstepVolume
+      value: 1.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5728193046182736401, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
+      propertyPath: soundMinDistance
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 3920839090453783550, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
     - {fileID: 8302148578949936598, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
@@ -122,36 +134,46 @@ MonoBehaviour:
   idleFacingYAngle: 90
   viewDistance: 20
   viewAngle: 60
+  directViewAngle: 20
   eyeHeight: -0.96
   coneHeight: -0.96
   chaseTurnSpeed: 540
   sweepAngle: 45
   sweepSpeed: 30
-  timeToSuspicious: 0.5
-  timeToAlert: 1.2
+  timeToSuspicious: 1
+  timeToAlert: 1.75
   suspicionDecayRate: 1
-  maxDetectionMultiplier: 3
+  directSightMultiplier: 3
+  maxProximityDetectionMultiplier: 3
   loseAlertAfter: 3
   chaseLostGrace: 0.75
   proximityDetection: 3.5
   investigateCount: 3
+  guaranteedStunDist: 3
   stunDuration: 2
   stunCooldown: 5
   stunEffects: {fileID: 1733657104015836177}
   spotLight: {fileID: 0}
   soundSource: {fileID: 5306431972337956721}
-  idleSound: {fileID: 8300000, guid: 58bc504aa93206b48939334fd3242e2a, type: 3}
+  idleSound: {fileID: 0}
   alertSound: {fileID: 0}
   stunSound: {fileID: 0}
   showConeMesh: 1
   coneMeshFilter: {fileID: 3147556511448721773}
+  directConeMeshFilter: {fileID: 7127916697267250052}
   coneMeshRenderer: {fileID: 5337045153766270150}
+  directConeMeshRenderer: {fileID: 4833415490488286025}
   canSeePlayer: 0
   distanceToPlayer: 0
   acceptedSenseSources:
   - 
   - Ball
   acceptPlayerSoundDist: 7
+--- !u!23 &4833415490488286025 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2056800535715123537, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
+  m_PrefabInstance: {fileID: 6888401827181537816}
+  m_PrefabAsset: {fileID: 0}
 --- !u!82 &5306431972337956721 stripped
 AudioSource:
   m_CorrespondingSourceObject: {fileID: 1602365800527961449, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
@@ -160,5 +182,10 @@ AudioSource:
 --- !u!23 &5337045153766270150 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 1551625025796951774, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
+  m_PrefabInstance: {fileID: 6888401827181537816}
+  m_PrefabAsset: {fileID: 0}
+--- !u!33 &7127916697267250052 stripped
+MeshFilter:
+  m_CorrespondingSourceObject: {fileID: 4428153955402254748, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
   m_PrefabInstance: {fileID: 6888401827181537816}
   m_PrefabAsset: {fileID: 0}
