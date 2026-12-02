@@ -41,6 +41,16 @@ public class IdleDogStates : EnemySearchlight
 
         // Update stun timer
         timeSinceLastStun += Time.deltaTime;
+        
+        if (isLured)
+        {
+            if (CurrentState != AlertState.Suspicious && CurrentState != AlertState.Stun)
+            {
+                SetState(AlertState.Suspicious);
+            }
+            // A stun still has to run out while lured, so only a non-stunned mutant skips the switch below.
+            if (CurrentState != AlertState.Stun) return;
+        }
 
         switch (CurrentState)
         {

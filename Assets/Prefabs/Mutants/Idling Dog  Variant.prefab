@@ -77,16 +77,8 @@ PrefabInstance:
       value: 13
       objectReference: {fileID: 0}
     - target: {fileID: 5728193046182736401, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
-      propertyPath: barkVolume
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5728193046182736401, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
       propertyPath: footstepVolume
-      value: 1.8
-      objectReference: {fileID: 0}
-    - target: {fileID: 5728193046182736401, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
-      propertyPath: soundMinDistance
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 3920839090453783550, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
@@ -132,6 +124,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   idleFacingYAngle: 90
+  toggleVisionCone: 0
   viewDistance: 20
   viewAngle: 60
   directViewAngle: 20
@@ -154,8 +147,8 @@ MonoBehaviour:
   stunCooldown: 5
   stunEffects: {fileID: 1733657104015836177}
   spotLight: {fileID: 0}
-  soundSource: {fileID: 5306431972337956721}
-  idleSound: {fileID: 0}
+  mutantSoundVolume: 1
+  idleSound: {fileID: 8300000, guid: 58bc504aa93206b48939334fd3242e2a, type: 3}
   alertSound: {fileID: 0}
   stunSound: {fileID: 0}
   showConeMesh: 1
@@ -165,6 +158,7 @@ MonoBehaviour:
   directConeMeshRenderer: {fileID: 4833415490488286025}
   canSeePlayer: 0
   distanceToPlayer: 0
+  isLured: 0
   acceptedSenseSources:
   - 
   - Ball
@@ -172,11 +166,6 @@ MonoBehaviour:
 --- !u!23 &4833415490488286025 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 2056800535715123537, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
-  m_PrefabInstance: {fileID: 6888401827181537816}
-  m_PrefabAsset: {fileID: 0}
---- !u!82 &5306431972337956721 stripped
-AudioSource:
-  m_CorrespondingSourceObject: {fileID: 1602365800527961449, guid: 3c74fd109825b42e7ab64751f6024aa3, type: 3}
   m_PrefabInstance: {fileID: 6888401827181537816}
   m_PrefabAsset: {fileID: 0}
 --- !u!23 &5337045153766270150 stripped

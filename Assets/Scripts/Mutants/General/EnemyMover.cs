@@ -110,7 +110,7 @@ public class EnemyMover : MonoBehaviour
         if (PlayerHidden) isCollidingPlayer = false;
 
         // Kill player if they're colliding with mutant after stun expires
-        if (isCollidingPlayer && !PlayerHidden &&
+        if (isCollidingPlayer && !PlayerHidden && !waitingInCage &&
         searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
         {
             GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
@@ -229,8 +229,10 @@ public class EnemyMover : MonoBehaviour
             path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) return false;
 
         if (!agent.SetPath(path)) return false;
-        searchlight.ReportSense(target, Priority.Event, "Ball");
         
+        searchlight.ReportSense(hit.position, Priority.Event, "Ball");
+        searchlight.isLured = true;
+
         cageOriginalAvoidance = agent.obstacleAvoidanceType;
         agent.obstacleAvoidanceType = UnityEngine.AI.ObstacleAvoidanceType.NoObstacleAvoidance;
         agent.autoBraking = true;
@@ -264,14 +266,31 @@ public class EnemyMover : MonoBehaviour
 
     public void EndCageVisit()
     {
+        searchlight.isLured = false;
         IsVisitingCage = false;
         agent.isStopped = false;
         agent.obstacleAvoidanceType = cageOriginalAvoidance;
     }
 
+    public void ResetWaitingInCage()
+    {
+        waitingInCage = false;
+    }
+
+    /// <summary>
+    /// Walks the patrol points in order, skipping any empty slots.
+    /// A mutant with no usable patrol point just stands idle.
+    /// </summary>
     protected void Patrol()
     {
         if (patrolPoints == null || patrolPoints.Length == 0) return;
+
+        // Step past empty slots; if every slot is empty there is nothing to patrol.
+        for (int tried = 0; patrolPoints[currentPatrolIndex] == null; tried++)
+        {
+            if (tried >= patrolPoints.Length) return;
+            currentPatrolIndex = (currentPatrolIndex + 1) % patrolPoints.Length;
+        }
 
         agent.speed = patrolSpeed;
         Transform target = patrolPoints[currentPatrolIndex];
@@ -449,7 +468,7 @@ public class EnemyMover : MonoBehaviour
     /// </summary>
     /// <param name="other">The collider that entered the trigger.</param>
     private void OnTriggerEnter(Collider other)
-    {
+    {   
         if (other.CompareTag("Player"))
         {
             isCollidingPlayer = true;
