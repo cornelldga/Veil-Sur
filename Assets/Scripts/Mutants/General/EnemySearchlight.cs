@@ -17,6 +17,7 @@ public class EnemySearchlight : MonoBehaviour
     [SerializeField] protected float idleFacingYAngle = 0f;
 
     [Header("Vision Cone")]
+    [SerializeField] protected bool toggleVisionCone = true;
     [SerializeField] protected float viewDistance = 10f;
     [SerializeField] protected float viewAngle = 60f;      // cone angle
     [SerializeField] protected float directViewAngle = 20f;
@@ -83,8 +84,10 @@ public class EnemySearchlight : MonoBehaviour
     public bool canSeePlayer = false; // Whether the mutant can see the player without obstruction
     public float distanceToPlayer; // Used to increase mutant suspicion gain based on proximity
 
+    public bool isLured = false; // Used when mutant is pathing to cage
 
     [Header("Protected States")]
+    protected EnemyMover mover;
     protected bool hasLineOfSight;
     protected float baseFacingAngle;
     protected float sweepTimer;
@@ -137,6 +140,7 @@ public class EnemySearchlight : MonoBehaviour
     protected virtual void Start()
     {
         player = GameManager.PlayerInstance.transform;
+        mover = GetComponent<EnemyMover>();
         baseFacingAngle = transform.eulerAngles.y;
         lastPosition = transform.position;
         timeSinceLastStun = stunCooldown + stunDuration;
@@ -162,9 +166,12 @@ public class EnemySearchlight : MonoBehaviour
         FaceTowardsMovement();
         canSeePlayer = CanSeePlayer();
         UpdateAlertState(canSeePlayer);
-        UpdateVisual();
-        DrawConeMesh();
-        DrawDirectConeMesh();
+        if (toggleVisionCone)
+        {
+            UpdateVisual();
+            DrawConeMesh();
+            DrawDirectConeMesh();
+        }
     }
 
     protected Vector3 EyePosition => transform.position + Vector3.up * eyeHeight;
@@ -328,6 +335,15 @@ public class EnemySearchlight : MonoBehaviour
         // Update stun timer
         timeSinceLastStun += Time.deltaTime;
 
+        if (isLured)
+        {
+            if (CurrentState != AlertState.Suspicious || CurrentState != AlertState.Stun)
+            {
+                SetState(AlertState.Suspicious);
+            }
+            return;
+        }
+
         switch (CurrentState)
         {
             case AlertState.Idle :
@@ -337,9 +353,9 @@ public class EnemySearchlight : MonoBehaviour
 
             case AlertState.Suspicious:
                 if (detectionMeter >= timeToAlert) SetState(AlertState.Alert);
-                else if (GetComponent<EnemyMover>().ReachedDestination() && detectionMeter <= 0f) {
+                else if (mover.ReachedDestination() && detectionMeter <= 0f) {
                     SetState(AlertState.LookAround);
-                    GetComponent<EnemyMover>().StartLookAround();
+                    mover.StartLookAround();
                     ResetSuspicion();
                 }
                 break;
@@ -349,12 +365,12 @@ public class EnemySearchlight : MonoBehaviour
 
                 bool reachedLastSeenPosition =
                     lastSeenTimer >= chaseLostGrace &&
-                    GetComponent<EnemyMover>().ReachedDestination();
+                    mover.ReachedDestination();
 
                 if (lostTooLong || reachedLastSeenPosition)
                 {
                     SetState(AlertState.Suspicious);
-                    ReportSense(LastKnownPlayerPosition, Priority.Sight, "Player");
+                    // ReportSense(LastKnownPlayerPosition, Priority.Sight, "Player");
                 }
                 break;
             }
@@ -451,7 +467,7 @@ public class EnemySearchlight : MonoBehaviour
         detectionMeter = Mathf.Max(detectionMeter, timeToSuspicious);
         SetState(AlertState.Suspicious);
         currentPriority = priority;
-        Debug.Log("Now investigating " + position + " at priority " + priority);
+        // Debug.Log("Now investigating " + position + " at priority " + priority);
     }
 
     protected void SetState(AlertState newState)

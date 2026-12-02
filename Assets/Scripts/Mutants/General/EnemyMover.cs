@@ -110,7 +110,7 @@ public class EnemyMover : MonoBehaviour
         if (PlayerHidden) isCollidingPlayer = false;
 
         // Kill player if they're colliding with mutant after stun expires
-        if (isCollidingPlayer && !PlayerHidden &&
+        if (isCollidingPlayer && !PlayerHidden && !waitingInCage &&
         searchlight.CurrentState != EnemySearchlight.AlertState.Stun)
         {
             GameManager.Instance.LoseGame(jumpscareFrames, jumpscareFps, jumpscareSound, gameObject);
@@ -229,8 +229,10 @@ public class EnemyMover : MonoBehaviour
             path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) return false;
 
         if (!agent.SetPath(path)) return false;
-        searchlight.ReportSense(target, Priority.Event, "Ball");
         
+        searchlight.ReportSense(hit.position, Priority.Event, "Ball");
+        searchlight.isLured = true;
+
         cageOriginalAvoidance = agent.obstacleAvoidanceType;
         agent.obstacleAvoidanceType = UnityEngine.AI.ObstacleAvoidanceType.NoObstacleAvoidance;
         agent.autoBraking = true;
@@ -264,9 +266,15 @@ public class EnemyMover : MonoBehaviour
 
     public void EndCageVisit()
     {
+        searchlight.isLured = false;
         IsVisitingCage = false;
         agent.isStopped = false;
         agent.obstacleAvoidanceType = cageOriginalAvoidance;
+    }
+
+    public void ResetWaitingInCage()
+    {
+        waitingInCage = false;
     }
 
     protected void Patrol()
@@ -449,7 +457,7 @@ public class EnemyMover : MonoBehaviour
     /// </summary>
     /// <param name="other">The collider that entered the trigger.</param>
     private void OnTriggerEnter(Collider other)
-    {
+    {   
         if (other.CompareTag("Player"))
         {
             isCollidingPlayer = true;
