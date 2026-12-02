@@ -12,6 +12,7 @@ public class GameOverScreen : MonoBehaviour
     [SerializeField] private VideoClip exitClip;
     [SerializeField] private VideoClip loopClip;
     [SerializeField] private VideoClip enterClip;
+    [SerializeField, Range(0f, 1f)] private float clipVolume = 0.15f;
 
     private VideoPlayer player;
     private RenderTexture videoTexture;
@@ -96,6 +97,9 @@ public class GameOverScreen : MonoBehaviour
             Debug.LogWarning($"Could not prepare game over video '{clip.name}'.", this);
             yield break;
         }
+
+        for (ushort track = 0; track < player.audioTrackCount; track++)
+            player.SetDirectAudioVolume(track, clipVolume);
 
         player.Play();
         // Wait for an actual decoded frame before replacing the previous image.
