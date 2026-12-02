@@ -85,7 +85,6 @@ public class GameOverScreen : MonoBehaviour
     {
         if (clip == null)
         {
-            Debug.LogWarning("Game over video is missing.", this);
             yield break;
         }
 
@@ -102,7 +101,6 @@ public class GameOverScreen : MonoBehaviour
 
         if (!player.isPrepared || failed)
         {
-            Debug.LogWarning($"Could not prepare game over video '{clip.name}'.", this);
             yield break;
         }
 
@@ -169,6 +167,5 @@ public class GameOverScreen : MonoBehaviour
     private void OnVideoError(VideoPlayer source, string message)
     {
         failed = true;
-        Debug.LogWarning($"Game over video playback failed: {message}", this);
     }
 }

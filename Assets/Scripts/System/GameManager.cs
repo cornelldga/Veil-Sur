@@ -512,7 +512,6 @@ public class GameManager : MonoBehaviour
             yield return gameOverScreen.PlayUntilReviveRequested();
             Task revive = RevivePlayerAsync();
             while (!revive.IsCompleted) yield return null;
-            if (revive.IsFaulted) Debug.LogException(revive.Exception, this);
             yield return gameOverScreen.PlayEnterClip();
             isReviving = false;
             hasLost = false;
@@ -540,9 +539,8 @@ public class GameManager : MonoBehaviour
             if (!restored)
                 await LoadSceneAsync(CurrentLevelName());
         }
-        catch (Exception exception)
+        catch (Exception)
         {
-            Debug.LogException(exception, this);
             // Reload if a damaged save could not be restored.
             await LoadSceneAsync(CurrentLevelName());
         }
