@@ -148,10 +148,14 @@ public class EnemySearchlight : MonoBehaviour
         stunEffects.Stop();
         stunEffects.Clear();
 
+        // Each cone is optional: a mutant without one just skips drawing it.
         if (showConeMesh && coneMeshFilter != null)
         {
             coneMesh = new Mesh { name = "VisionCone" };
             coneMeshFilter.mesh = coneMesh;
+        }
+        if (showConeMesh && directConeMeshFilter != null)
+        {
             directConeMesh = new Mesh { name = "DirectVisionCone" };
             directConeMeshFilter.mesh = directConeMesh;
         }

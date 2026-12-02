@@ -277,9 +277,20 @@ public class EnemyMover : MonoBehaviour
         waitingInCage = false;
     }
 
+    /// <summary>
+    /// Walks the patrol points in order, skipping any empty slots.
+    /// A mutant with no usable patrol point just stands idle.
+    /// </summary>
     protected void Patrol()
     {
         if (patrolPoints == null || patrolPoints.Length == 0) return;
+
+        // Step past empty slots; if every slot is empty there is nothing to patrol.
+        for (int tried = 0; patrolPoints[currentPatrolIndex] == null; tried++)
+        {
+            if (tried >= patrolPoints.Length) return;
+            currentPatrolIndex = (currentPatrolIndex + 1) % patrolPoints.Length;
+        }
 
         agent.speed = patrolSpeed;
         Transform target = patrolPoints[currentPatrolIndex];
