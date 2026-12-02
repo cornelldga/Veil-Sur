@@ -2086,6 +2086,10 @@ PrefabInstance:
       propertyPath: m_text
       value: Click
       objectReference: {fileID: 0}
+    - target: {fileID: 4679233136749169115, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4736987445748413031, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
@@ -2096,6 +2100,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4736987445748413031, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
       propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4778589479289170228, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4778589479289170228, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5483586514797568165, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
@@ -2125,6 +2137,26 @@ PrefabInstance:
     - target: {fileID: 6529358648005079832, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
       propertyPath: m_HorizontalAlignment
       value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7000000000000000002, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
+      propertyPath: exitClip
+      value: 
+      objectReference: {fileID: 32900000, guid: a5e339542e1e1bb469ec210784abb8d3, type: 3}
+    - target: {fileID: 7000000000000000002, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
+      propertyPath: enterClip
+      value: 
+      objectReference: {fileID: 32900000, guid: c75ab76772f8b404ba7034a7fabe8e95, type: 3}
+    - target: {fileID: 7000000000000000002, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
+      propertyPath: clipVolume
+      value: 0.15
+      objectReference: {fileID: 0}
+    - target: {fileID: 7000000000000000002, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
+      propertyPath: fadeOutSeconds
+      value: 0.45
+      objectReference: {fileID: 0}
+    - target: {fileID: 7316898121491863721, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
+      propertyPath: reloadKey
+      value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 7316898121491863721, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
       propertyPath: levelOneAmbience
@@ -2179,6 +2211,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 798077128}
     - target: {fileID: 8007266352584525404, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8213470915523860001, guid: 7dc46f0cab84a41d388fd0ac36380fce, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
