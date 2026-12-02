@@ -258,7 +258,7 @@ public class AudioManager : MonoBehaviour
         AudioSource source = GetAvailableSource();
         source.transform.SetParent(transform);
         source.transform.position = position;
-        PlayOnSource(source, clip, volume, pitch, minDistanceOverride);
+        PlayOnSource(source, clip, volume, pitch, false, minDistanceOverride);
     }
 
     /// <summary>
@@ -273,7 +273,7 @@ public class AudioManager : MonoBehaviour
         AudioSource source = GetAvailableSource();
         source.transform.SetParent(attachTo, false);
         source.transform.localPosition = Vector3.zero;
-        PlayOnSource(source, clip, volume, pitch, minDistanceOverride);
+        PlayOnSource(source, clip, volume, pitch, false, minDistanceOverride);
         return source;
     }
 
