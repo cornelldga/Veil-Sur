@@ -13,6 +13,7 @@ public class GameOverScreen : MonoBehaviour
     [SerializeField] private VideoClip loopClip;
     [SerializeField] private VideoClip enterClip;
     [SerializeField, Range(0f, 1f)] private float clipVolume = 0.15f;
+    [SerializeField, Min(0f)] private float fadeOutSeconds = 0.5f;
 
     private VideoPlayer player;
     private RenderTexture videoTexture;
@@ -49,9 +50,11 @@ public class GameOverScreen : MonoBehaviour
         reviveButton.gameObject.SetActive(false);
     }
 
-    public IEnumerator PlaySequence()
+    public IEnumerator PlayUntilReviveRequested()
     {
         InitializePlayer();
+        panel.GetComponent<Image>().color = Color.black;
+        videoImage.color = Color.black;
         panel.SetActive(true);
         panel.transform.SetAsLastSibling();
         pressed = false;
@@ -69,11 +72,16 @@ public class GameOverScreen : MonoBehaviour
 
         reviveButton.gameObject.SetActive(false);
         Cursor.visible = false;
-        yield return PlayClip(enterClip, false);
-        // Hold the final frame over the scene reload until the save is restored.
     }
 
-    private IEnumerator PlayClip(VideoClip clip, bool loop)
+    public IEnumerator PlayEnterClip()
+    {
+        // The level is restored before Enter plays, ready to show through the fade.
+        panel.GetComponent<Image>().color = Color.clear;
+        yield return PlayClip(enterClip, false, true);
+    }
+
+    private IEnumerator PlayClip(VideoClip clip, bool loop, bool fadeOut = false)
     {
         if (clip == null)
         {
@@ -110,9 +118,17 @@ public class GameOverScreen : MonoBehaviour
 
         if (!loop)
         {
+            float fadeDuration = Mathf.Min(fadeOutSeconds, (float)clip.length);
             deadline = Time.realtimeSinceStartup + (float)clip.length + 15f;
             while (!finished && !failed && Time.realtimeSinceStartup < deadline)
+            {
+                if (fadeOut && fadeDuration > 0f)
+                {
+                    float progress = ((float)player.time - ((float)clip.length - fadeDuration)) / fadeDuration;
+                    videoImage.color = new Color(1f, 1f, 1f, 1f - Mathf.SmoothStep(0f, 1f, progress));
+                }
                 yield return null;
+            }
         }
     }
 

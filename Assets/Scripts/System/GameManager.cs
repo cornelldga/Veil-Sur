@@ -501,9 +501,17 @@ public class GameManager : MonoBehaviour
         if (gameOverScreen != null)
         {
             UIManager.Instance.HideJumpscare();
-            yield return gameOverScreen.PlaySequence();
+            yield return gameOverScreen.PlayUntilReviveRequested();
             Task revive = RevivePlayerAsync();
             while (!revive.IsCompleted) yield return null;
+            if (revive.IsFaulted) Debug.LogException(revive.Exception, this);
+            yield return gameOverScreen.PlayEnterClip();
+            isReviving = false;
+            hasLost = false;
+            gameOverScreen.Hide();
+            Transform stamina = losePanel.transform.parent?.Find("StaminaUI");
+            stamina?.gameObject.SetActive(true);
+            SetState(GameState.DEFAULT);
             yield break;
         }
 
@@ -529,15 +537,6 @@ public class GameManager : MonoBehaviour
             Debug.LogException(exception, this);
             // Reload if a damaged save could not be restored.
             await LoadSceneAsync(CurrentLevelName());
-        }
-        finally
-        {
-            isReviving = false;
-            hasLost = false;
-            gameOverScreen.Hide();
-            Transform stamina = losePanel.transform.parent?.Find("StaminaUI");
-            stamina?.gameObject.SetActive(true);
-            SetState(GameState.DEFAULT);
         }
     }
 
