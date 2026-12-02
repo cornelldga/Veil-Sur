@@ -161,7 +161,8 @@ public class RatMover : EnemyMover
     private void SpawnDigEffect(Vector3 floorPoint)
     {
         if (digEffect == null) return;
-        Instantiate(digEffect, floorPoint, Quaternion.identity);
+        // Keeps the prefab's own tilt so the cone points up.
+        Instantiate(digEffect, floorPoint, digEffect.transform.rotation);
     }
 
     /// <summary>
