@@ -284,6 +284,7 @@ public class GameManager : MonoBehaviour
         // Each scene starts with empty photo storage, remove this if you want to keep photos between scenes
         if (PhotoStorage.Instance != null) PhotoStorage.Instance.ClearAll();
 
+        SaveManager.Instance.SpawnDeathMarkers(scene.name);
         HandleSceneAmbience(scene.name);
         
         RegisterAndScaleAllText();
@@ -465,6 +466,13 @@ public class GameManager : MonoBehaviour
     {
         if (hasLost) return;
         hasLost = true;
+        if (PlayerInstance != null)
+        {
+            SaveManager.Instance.RecordDeath(
+                CurrentLevelName(),
+                PlayerInstance.transform.position,
+                PlayerInstance.transform.eulerAngles.y);
+        }
         StartCoroutine(LoseSequence(frames, fps, audio, mutant));
     }
 

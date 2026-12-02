@@ -141,6 +141,10 @@ PrefabInstance:
       propertyPath: subjectId
       value: OwlMutant
       objectReference: {fileID: 0}
+    - target: {fileID: 5858258955928368641, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.5
+      objectReference: {fileID: 0}
     - target: {fileID: 6089833534151951921, guid: 361c5c10384cd404eb0e46abba80abfd, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -303,6 +307,7 @@ MonoBehaviour:
   - {fileID: -876916573, guid: 7b51438cb3b3943918be988b9e19df0a, type: 3}
   jumpscareFps: 16
   jumpscareSound: {fileID: 8300000, guid: 9898a8da3f0e141b1ad76a9f122a54d1, type: 3}
+  doorCheckHeight: 0.5
   farSpeed: 1.5
   closeSpeed: 6
   targetObject: {fileID: 0}
