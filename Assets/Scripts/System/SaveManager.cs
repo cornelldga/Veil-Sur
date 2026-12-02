@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -140,9 +141,16 @@ public class SaveManager : MonoBehaviour
     /// </summary>
     public async void LoadGame()
     {
+        // The death overlay owns loading while the game is lost.
+        if (GameManager.Instance.state == GameManager.GameState.LOST) return;
+        await LoadGameAsync();
+    }
+
+    public async Task<bool> LoadGameAsync()
+    {
         if (!File.Exists(savePath))
         {
-            return;
+            return false;
         }
         string json = File.ReadAllText(savePath);
 
@@ -151,13 +159,13 @@ public class SaveManager : MonoBehaviour
         if (data == null || string.IsNullOrEmpty(data.sceneName))
         {
             Debug.LogWarning("Save file is missing a scene name, ignoring it.");
-            return;
+            return false;
         }
 
         // wait for the scene to finish loading so we apply the save to the new level's player,
         // and so GameManager's scene-load ClearAll runs before we restore photos
         if (!await GameManager.Instance.LoadSceneAsync(data.sceneName))
-            return;
+            return false;
 
         // load player first (the Player is kept between levels)
         GameObject player = GameManager.PlayerInstance;
@@ -186,6 +194,7 @@ public class SaveManager : MonoBehaviour
         // load tutorial progress, after photos so the tutorial counts from the restored photos
         if (TutorialManager.Instance != null)
             TutorialManager.Instance.RestoreProgress(data.tutorialStep, data.tutorialStarted);
+        return true;
     }
 
     private void LoadPhotos(SaveData data)

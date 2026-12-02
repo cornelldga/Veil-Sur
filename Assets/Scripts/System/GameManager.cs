@@ -48,6 +48,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Key reloadKey = Key.Y;
 
     [SerializeField] GameObject losePanel;
+    [SerializeField] private GameOverScreen gameOverScreen;
+    private bool isReviving;
     [SerializeField] private AudioClip flatlineClip;
     [Tooltip("Seconds the player takes to turn and face the mutant that caught them")]
     [SerializeField, Min(0f)] private float loseTurnDuration = 0.3f;
@@ -256,7 +258,7 @@ public class GameManager : MonoBehaviour
     {
         currentSceneName = scene.name;
         // undo the lose state, e.g. after loading the last save from the lose panel
-        if (hasLost)
+        if (hasLost && !isReviving)
         {
             if (losePanel != null)
             {
@@ -268,10 +270,11 @@ public class GameManager : MonoBehaviour
                 staminaTransform?.gameObject.SetActive(true);
             }
 
+            if (gameOverScreen != null) gameOverScreen.Hide();
             UIManager.Instance.HideJumpscare();
             SetState(GameState.DEFAULT); // handles timeScale too
         }
-        hasLost = false;
+        if (!isReviving) hasLost = false;
 
         if (scene.name == titleSceneName)
             SetState(GameState.MAIN_MENU);        // entering the title scene
@@ -451,8 +454,7 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// The temporary lose state for the game.
-    /// Plays the catching mutant's jumpscare, then shows the lose panel.
+    /// Plays the catching mutant's jumpscare, then the game over video sequence.
     /// Only the first call per run does anything.
     /// </summary>
     /// <param name="frames">the jumpscare frames of the mutant that caught the player</param>
@@ -496,10 +498,47 @@ public class GameManager : MonoBehaviour
         }
 
         AudioManager.Instance.PlayUISFX(flatlineClip);
+        if (gameOverScreen != null)
+        {
+            UIManager.Instance.HideJumpscare();
+            yield return gameOverScreen.PlaySequence();
+            Task revive = RevivePlayerAsync();
+            while (!revive.IsCompleted) yield return null;
+            yield break;
+        }
+
         losePanel.SetActive(true);
         // free the cursor so the lose panel's buttons can be clicked
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+    }
+
+    private async Task RevivePlayerAsync()
+    {
+        isReviving = true;
+        try
+        {
+            bool restored = SaveManager.Instance != null
+                && SaveManager.Instance.HasCurrentLevelSave()
+                && await SaveManager.Instance.LoadGameAsync();
+            if (!restored)
+                await LoadSceneAsync(CurrentLevelName());
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception, this);
+            // Reload if a damaged save could not be restored.
+            await LoadSceneAsync(CurrentLevelName());
+        }
+        finally
+        {
+            isReviving = false;
+            hasLost = false;
+            gameOverScreen.Hide();
+            Transform stamina = losePanel.transform.parent?.Find("StaminaUI");
+            stamina?.gameObject.SetActive(true);
+            SetState(GameState.DEFAULT);
+        }
     }
 
     /// <summary>
@@ -625,7 +664,7 @@ public class GameManager : MonoBehaviour
     private void HandleDebugInput()
     {
         var keyboard = Keyboard.current;
-        if (keyboard == null) return;
+        if (keyboard == null || hasLost) return;
 
         // Uses the serialized Key enum from the Inspector
         if (keyboard[reloadKey].wasPressedThisFrame)
