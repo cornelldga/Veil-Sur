@@ -193,8 +193,9 @@ MonoBehaviour:
   lobbyMusic: {fileID: 8300000, guid: 15fa748d12eb64188ab39c63581a6253, type: 3}
   levelOneAmbience: {fileID: 8300000, guid: 7132bdf75a9964f13b3a6840b490e044, type: 3}
   titleSceneName: TitleScreen
-  minTextScale: 0.75
-  maxTextScale: 1.05
+  smallTextScale: 0.85
+  mediumTextScale: 0.95
+  largeTextScale: 1.05
   debugMode: 1
   reloadKey: 39
   losePanel: {fileID: 4679233136749169115}
@@ -588,6 +589,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11e767c9a19cde249acd05299e2f1beb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SaveManager
+  deathMarkerPrefab: {fileID: 9148096382557166158, guid: d11fadc5d84ee4b21a5f20982e09d70f, type: 3}
+  maxMarkersPerLevel: 2
 --- !u!1 &8213470915523860001
 GameObject:
   m_ObjectHideFlags: 0
