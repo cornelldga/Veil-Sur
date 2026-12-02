@@ -135,12 +135,13 @@ MonoBehaviour:
   chaseLostGrace: 0.75
   proximityDetection: 3.5
   investigateCount: 3
+  guaranteedStunDist: 3
   stunDuration: 2
   stunCooldown: 5
   stunEffects: {fileID: 1733657104015836177}
   spotLight: {fileID: 0}
   soundSource: {fileID: 5306431972337956721}
-  idleSound: {fileID: 8300000, guid: 58bc504aa93206b48939334fd3242e2a, type: 3}
+  idleSound: {fileID: 0}
   alertSound: {fileID: 0}
   stunSound: {fileID: 0}
   showConeMesh: 1
