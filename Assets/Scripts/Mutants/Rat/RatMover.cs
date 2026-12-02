@@ -3,22 +3,26 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Movement for the rat mutant. A player sound makes it burrow out of sight, then surface
-/// on open ground near the latest sound it heard.
+/// Movement for the rat mutant. A player sound makes it burrow and tunnel out of sight toward
+/// the sound, leaving a dirt trail, then surface on open ground near it.
 /// </summary>
 public class RatMover : EnemyMover
 {
     [Header("Burrow")]
-    [Tooltip("Seconds spent underground before surfacing.")]
-    [SerializeField] private float timeUnderground = 2f;
+    [Tooltip("Tunneling speed while underground.")]
+    [SerializeField] private float undergroundSpeed = 4f;
     [Tooltip("Seconds after surfacing before a sound can make it burrow again.")]
     [SerializeField] private float burrowCooldown = 5f;
     [Tooltip("How far from the latest sound it can surface.")]
     [SerializeField] private float emergeRadius = 3f;
-    [Tooltip("Random spots tried before giving up and surfacing where it burrowed.")]
+    [Tooltip("Random spots tried before giving up and surfacing where it is.")]
     [SerializeField] private int emergeAttempts = 10;
     [Tooltip("Layers that count as obstacles when picking where to surface.")]
     [SerializeField] private LayerMask emergeBlockers = ~0;
+    [Tooltip("Rubble burst played where the rat goes under and where it comes up.")]
+    [SerializeField] private ParticleSystem digEffect;
+    [Tooltip("Child particle system that trails dirt behind the rat while it tunnels. Play On Awake off.")]
+    [SerializeField] private ParticleSystem undergroundTrail;
 
     // Lifts the overlap check off the floor so the ground itself never counts as blocking.
     private const float GroundClearance = 0.1f;
@@ -27,8 +31,7 @@ public class RatMover : EnemyMover
     private RatSearchlight hearing;
     private readonly List<Renderer> hiddenRenderers = new();
     private readonly List<Collider> solidColliders = new();
-    private Vector3 burrowPosition;
-    private float surfaceTime;
+    private Vector3 emergeTarget;
     private float canBurrowAfter;
     private float lastHandledSoundTime = float.NegativeInfinity;
 
@@ -52,7 +55,7 @@ public class RatMover : EnemyMover
     {
         if (IsUnderground)
         {
-            if (Time.time >= surfaceTime) Emerge();
+            Tunnel();
             return;
         }
 
@@ -74,38 +77,64 @@ public class RatMover : EnemyMover
     }
 
     /// <summary>
-    /// Hides the rat, turns off its solid colliders, and takes it off the NavMesh.
+    /// Hides the rat, turns off its solid colliders, and starts tunneling toward the latest sound.
     /// </summary>
     private void Burrow()
     {
         IsUnderground = true;
-        burrowPosition = transform.position;
-        surfaceTime = Time.time + timeUnderground;
+        SpawnDigEffect(transform.position);
 
         // Only renderers that are on now get hidden, so the disabled cone stays off on surfacing.
+        // The trail stays visible, since it is how the player tracks the rat underground.
         hiddenRenderers.Clear();
         foreach (Renderer rend in GetComponentsInChildren<Renderer>())
         {
-            if (!rend.enabled) continue;
+            if (!rend.enabled || IsTrailRenderer(rend)) continue;
             rend.enabled = false;
             hiddenRenderers.Add(rend);
         }
 
         foreach (Collider col in solidColliders) col.enabled = false;
-        agent.enabled = false;
+
+        agent.speed = undergroundSpeed;
+        agent.isStopped = false;
+        PickEmergeTarget();
+        if (undergroundTrail != null) undergroundTrail.Play();
     }
 
     /// <summary>
-    /// Brings the rat back up on open ground near the latest sound.
+    /// Follows the sound while underground and surfaces on reaching the emerge point.
+    /// </summary>
+    private void Tunnel()
+    {
+        if (hearing.LatestPlayerSoundTime > lastHandledSoundTime)
+        {
+            lastHandledSoundTime = hearing.LatestPlayerSoundTime;
+
+            if (Vector3.Distance(hearing.LatestPlayerSound, emergeTarget) > emergeRadius) PickEmergeTarget();
+        }
+
+        if (!agent.pathPending && agent.remainingDistance <= waypointTolerance) Emerge();
+    }
+
+    /// <summary>
+    /// Aims the tunnel at open ground near the latest sound, or surfaces in place if none is found.
+    /// </summary>
+    private void PickEmergeTarget()
+    {
+        emergeTarget = TryFindEmergePoint(hearing.LatestPlayerSound, out Vector3 found)
+            ? found
+            : transform.position;
+        agent.SetDestination(emergeTarget);
+    }
+
+    /// <summary>
+    /// Brings the rat back up where the tunnel ended.
     /// </summary>
     private void Emerge()
     {
-        Vector3 emergePoint = TryFindEmergePoint(hearing.LatestPlayerSound, out Vector3 found)
-            ? found
-            : burrowPosition;
-
-        agent.enabled = true;
-        agent.Warp(emergePoint);
+        SpawnDigEffect(transform.position);
+        if (undergroundTrail != null) undergroundTrail.Stop();
 
         foreach (Renderer rend in hiddenRenderers) rend.enabled = true;
         foreach (Collider col in solidColliders) col.enabled = true;
@@ -113,6 +142,26 @@ public class RatMover : EnemyMover
         IsUnderground = false;
         canBurrowAfter = Time.time + burrowCooldown;
         hearing.SearchAround(hearing.LatestPlayerSound);
+    }
+
+    /// <summary>
+    /// Checks whether a renderer belongs to the underground trail.
+    /// </summary>
+    /// <param name="rend">Renderer under the rat.</param>
+    /// <returns>True if it is the trail or one of its children.</returns>
+    private bool IsTrailRenderer(Renderer rend)
+    {
+        return undergroundTrail != null && rend.transform.IsChildOf(undergroundTrail.transform);
+    }
+
+    /// <summary>
+    /// Plays the rubble burst at a floor point. Spawned unparented so it stays put after the rat moves on.
+    /// </summary>
+    /// <param name="floorPoint">Where the rat goes under or comes up.</param>
+    private void SpawnDigEffect(Vector3 floorPoint)
+    {
+        if (digEffect == null) return;
+        Instantiate(digEffect, floorPoint, Quaternion.identity);
     }
 
     /// <summary>
