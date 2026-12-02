@@ -16,6 +16,11 @@ public class GameManager : MonoBehaviour
 
     [Header("Music")]
     [SerializeField] private AudioClip lobbyMusic;
+    // Seconds the music fades out when leaving the title, and fades in when a scene's music starts
+    private const float menuMusicFadeOutDuration = 1f;
+    private const float musicFadeInDuration = 1.5f;
+    // True from GoToLevelAfterMusicFade until the scene has loaded, so repeat calls are ignored
+    private bool isGoingToLevel;
 
     [Header("Ambience")]
     [SerializeField] private AudioClip levelOneAmbience;
@@ -48,6 +53,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Key reloadKey = Key.Y;
 
     [SerializeField] GameObject losePanel;
+    [SerializeField] private GameOverScreen gameOverScreen;
+    private bool isReviving;
     [SerializeField] private AudioClip flatlineClip;
     [Tooltip("Seconds the player takes to turn and face the mutant that caught them")]
     [SerializeField, Min(0f)] private float loseTurnDuration = 0.3f;
@@ -255,8 +262,9 @@ public class GameManager : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         currentSceneName = scene.name;
+        isGoingToLevel = false;
         // undo the lose state, e.g. after loading the last save from the lose panel
-        if (hasLost)
+        if (hasLost && !isReviving)
         {
             if (losePanel != null)
             {
@@ -268,10 +276,11 @@ public class GameManager : MonoBehaviour
                 staminaTransform?.gameObject.SetActive(true);
             }
 
+            if (gameOverScreen != null) gameOverScreen.Hide();
             UIManager.Instance.HideJumpscare();
             SetState(GameState.DEFAULT); // handles timeScale too
         }
-        hasLost = false;
+        if (!isReviving) hasLost = false;
 
         if (scene.name == titleSceneName)
             SetState(GameState.MAIN_MENU);        // entering the title scene
@@ -309,11 +318,62 @@ public class GameManager : MonoBehaviour
             HandleEscape();
     }
 
+    /// <summary>
+    /// One-time setup for the GameManager that survives. The first scene's music starts in Start.
+    /// </summary>
     private void InitializeGame()
     {
         Debug.Log("GameManager Initialized. Setting up systems...");
+        // Setup sound, saving profiles, loading data, etc.
+    }
+
+    /// <summary>
+    /// Starts the first scene's music. Done here rather than in Awake because AudioManager
+    /// cancels music fades on scene load, which happens after Awake but before Start.
+    /// </summary>
+    private void Start()
+    {
+        if (Instance != this) return; // duplicate about to be destroyed
         HandleSceneMusic(SceneManager.GetActiveScene().name);
         RegisterAndScaleAllText();
+    }
+
+    /// <summary>
+    /// Fades the music out, then loads the scene. Calls made while one is already in
+    /// progress are ignored, so a double-clicked button only loads once.
+    /// </summary>
+    /// <param name="sceneName">the scene to load, which must be in Build Settings</param>
+    public void GoToLevelAfterMusicFade(string sceneName)
+    {
+        if (isGoingToLevel) return;
+        isGoingToLevel = true;
+        StartCoroutine(GoToLevelAfterMusicFadeRoutine(sceneName));
+    }
+
+    /// <summary>
+    /// Waits for the music to fade out (unscaled time), then loads the scene.
+    /// </summary>
+    /// <param name="sceneName">the scene to load</param>
+    private IEnumerator GoToLevelAfterMusicFadeRoutine(string sceneName)
+    {
+        yield return AudioManager.Instance.FadeOutMusic(menuMusicFadeOutDuration, true);
+        GoToLevel(sceneName);
+    }
+
+    /// <summary>
+    /// Loads a scene after discarding this GameManager, so the new scene's own GameManager
+    /// takes over exactly as if that scene had been the first one run. Only for leaving the
+    /// intro cutscene: anything stored on this GameManager is lost, so the elevator keeps
+    /// using PreloadScene.
+    /// </summary>
+    /// <param name="sceneName">the scene to load, which must be in Build Settings</param>
+    public void StartFresh(string sceneName)
+    {
+        // The new GameManager starts unpaused without calling SetState, so undo a pause here
+        Time.timeScale = 1f;
+        Instance = null;
+        Destroy(gameObject);
+        SceneManager.LoadScene(sceneName);
     }
 
     public async void GoToLevel(string sceneName)
@@ -452,8 +512,7 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// The temporary lose state for the game.
-    /// Plays the catching mutant's jumpscare, then shows the lose panel.
+    /// Plays the catching mutant's jumpscare, then the game over video sequence.
     /// Only the first call per run does anything.
     /// </summary>
     /// <param name="frames">the jumpscare frames of the mutant that caught the player</param>
@@ -504,10 +563,44 @@ public class GameManager : MonoBehaviour
         }
 
         AudioManager.Instance.PlayUISFX(flatlineClip);
+        if (gameOverScreen != null)
+        {
+            UIManager.Instance.HideJumpscare();
+            yield return gameOverScreen.PlayUntilReviveRequested();
+            Task revive = RevivePlayerAsync();
+            while (!revive.IsCompleted) yield return null;
+            yield return gameOverScreen.PlayEnterClip();
+            isReviving = false;
+            hasLost = false;
+            gameOverScreen.Hide();
+            Transform stamina = losePanel.transform.parent?.Find("StaminaUI");
+            stamina?.gameObject.SetActive(true);
+            SetState(GameState.DEFAULT);
+            yield break;
+        }
+
         losePanel.SetActive(true);
         // free the cursor so the lose panel's buttons can be clicked
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+    }
+
+    private async Task RevivePlayerAsync()
+    {
+        isReviving = true;
+        try
+        {
+            bool restored = SaveManager.Instance != null
+                && SaveManager.Instance.HasCurrentLevelSave()
+                && await SaveManager.Instance.LoadGameAsync();
+            if (!restored)
+                await LoadSceneAsync(CurrentLevelName());
+        }
+        catch (Exception)
+        {
+            // Reload if a damaged save could not be restored.
+            await LoadSceneAsync(CurrentLevelName());
+        }
     }
 
     /// <summary>
@@ -534,7 +627,7 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Plays the correct music clip based on the scene.
+    /// Plays the correct music clip based on the scene, fading the lobby music in.
     /// </summary>
     /// <param name="sceneName">the scene we're transitioning to</param>
     private void HandleSceneMusic(string sceneName)
@@ -543,7 +636,7 @@ public class GameManager : MonoBehaviour
         {
             case "TitleScreen":
             case "TutorialLevel":
-                AudioManager.Instance.PlayMusic(lobbyMusic);
+                AudioManager.Instance.FadeInMusic(lobbyMusic, musicFadeInDuration);
                 break;
 
             // The video carries its own sound, so the title music has to stop
@@ -633,7 +726,7 @@ public class GameManager : MonoBehaviour
     private void HandleDebugInput()
     {
         var keyboard = Keyboard.current;
-        if (keyboard == null) return;
+        if (keyboard == null || hasLost) return;
 
         // Uses the serialized Key enum from the Inspector
         if (keyboard[reloadKey].wasPressedThisFrame)
