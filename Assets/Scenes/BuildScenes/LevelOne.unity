@@ -10840,8 +10840,6 @@ Transform:
   - {fileID: 982515609}
   - {fileID: 121341460}
   - {fileID: 1330573319}
-  - {fileID: 2102612033}
-  - {fileID: 1496371249}
   m_Father: {fileID: 286408027}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &660094581
@@ -37331,7 +37329,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8395548920367012387, guid: ec579d5911de29f44a09eba89ad59a6b, type: 3}
       propertyPath: nextScene
-      value: FinalLevel
+      value: LevelTwo
       objectReference: {fileID: 0}
     - target: {fileID: 8734475295925604246, guid: ec579d5911de29f44a09eba89ad59a6b, type: 3}
       propertyPath: m_Name
@@ -39976,11 +39974,6 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 4243950153515991373, guid: 6869978d8326bd8448412fda382fe12d, type: 3}
   m_PrefabInstance: {fileID: 2098400000}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &2102612033 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 706eebb76250d44f5abbf88ee32d36cc, type: 3}
-  m_PrefabInstance: {fileID: 1496371247}
   m_PrefabAsset: {fileID: 0}
 --- !u!43 &2104435604
 Mesh:
