@@ -68,9 +68,6 @@ public class QuestionNote : MonoBehaviour
 
     private void Refresh()
     {
-        Debug.Log($"Refresh {name}: definition={(definition != null ? definition.name : "NULL")}, " +
-          $"label={(questionLabel != null ? questionLabel.name : "NONE")}, " +
-          $"text='{QuestionText}'", this);
         if (questionLabel != null) questionLabel.text = QuestionText;
         if (feedbackLabel != null) feedbackLabel.text = FeedbackText;
         if (resultGraphic != null)
