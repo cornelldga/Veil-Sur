@@ -36,7 +36,7 @@ public class UploadScript : MonoBehaviour
         {
             if (slot == null || !slot.isActiveAndEnabled || slot.Definition == null) continue;
             hasQuestions = true;
-            if (!slot.IsCorrect && !slot.AllPhotoSlotsFilled) return false;
+            // if (!slot.IsCorrect && !slot.AllPhotoSlotsFilled) return false;
         }
         return hasQuestions;
     }
@@ -63,15 +63,15 @@ public class UploadScript : MonoBehaviour
             .Select(slot => slot.Definition)
             .ToArray();
 
-        if (developerMode)
-        {
-            foreach (var question in questions)
-                question.Verify();
-        }
+        // if (developerMode)
+        // {
+        //     foreach (var question in questions)
+        //         question.Verify();
+        // }
 
         int correctCount = questions.Count(q => q.CheckAnswer());
         bool allCorrect = questions.Length > 0 && correctCount == questions.Length;
-        Debug.Log($"Upload: {correctCount}/{questions.Length} correct. All correct: {allCorrect}");
+        // Debug.Log($"Upload: {correctCount}/{questions.Length} correct. All correct: {allCorrect}");
         UIManager.Instance.Notebook.PlayUploadResult(allCorrect);
         if (correctCount < questions.Length)
         {
@@ -80,11 +80,14 @@ public class UploadScript : MonoBehaviour
 
         Uploaded?.Invoke();
 
-        if (allCorrect && !developerMode)
-        {
-            foreach (var question in questions)
+        foreach (var question in questions)
                 question.Verify();
-        }
+        // if (allCorrect && !developerMode)
+        // {
+        //     foreach (var question in questions)
+        //         question.Verify();
+        // }
+        
         UIManager.Instance.Notebook.RefreshPageFeedback();
         UIManager.Instance.Notebook.NotifyQuestionsUnlocked();
     }

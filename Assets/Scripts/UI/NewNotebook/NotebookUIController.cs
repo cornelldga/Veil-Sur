@@ -257,13 +257,25 @@ public class NotebookUIController : SoundEvent
     private void OnQuestionSolved(QuestionDefinition question)
     {
         question.Solved -= OnQuestionSolved;
-        foreach (var futureQuestion in question.FutureQuestions)
-        {
-            QueueUnlockedQuestion(futureQuestion, question.Placement == QuestionDefinition.PagePlacement.AuthoredPage ? questionPages[futureQuestion] : pages[CurrentPageIndex]);
-            // QueueUnlockedQuestion(futureQuestion, pages[CurrentPageIndex]);
-        }
+        QueueFollowups(question, CurrentPageIndex);
         ShowPendingQuestions();
         RefreshPageFeedback();
+    }
+
+    private void QueueFollowups(QuestionDefinition solved, int page, bool notify = true)
+    {
+        foreach (var question in solved.FutureQuestions)
+        {
+            var targetPage = solved.Placement == QuestionDefinition.PagePlacement.CurrentPage && page >= 0 && page < pages.Length
+                ? pages[page] : questionPages[question];
+            QueueUnlockedQuestion(question, targetPage, notify);
+        }
+    }
+
+    internal void RestoreFollowups(QuestionDefinition question, int page)
+    {
+        QueueFollowups(question, page, notify: false);
+        ShowPendingQuestions();
     }
 
     private void ShowPendingQuestions()
@@ -290,7 +302,7 @@ public class NotebookUIController : SoundEvent
         NotifyQuestionsUnlocked();
     }
 
-    private void QueueUnlockedQuestion(QuestionDefinition question, NotebookPage page)
+    private void QueueUnlockedQuestion(QuestionDefinition question, NotebookPage page, bool notify = true)
     {
         if (question.IsCorrect || !question.CanUnlock) return;
         if (pages.Any(candidate => candidate.pendingQuestions.Contains(question) ||
@@ -298,7 +310,7 @@ public class NotebookUIController : SoundEvent
 
         questionPages[question] = page;
         page.pendingQuestions.Enqueue(question);
-        newlyUnlockedCount++;
+        if (notify) newlyUnlockedCount++;
     }
 
     /// <summary>Shows one notification for all questions unlocked by an upload or interaction.</summary>
@@ -327,24 +339,41 @@ public class NotebookUIController : SoundEvent
         if (question == null || page < 0 || page >= pages.Length || UnlockedPage(question) >= 0) return;
 
         questionPages[question] = pages[page];
+        if (question.IsCorrect)
+        {
+            ShowQuestion(question, restoreSolved: true);
+            return;
+        }
+
         pages[page].pendingQuestions.Enqueue(question);
         ShowPendingQuestions(pages[page]);
+    }
+
+    internal void HideSolvedQuestion(QuestionDefinition question)
+    {
+        var slot = pages.SelectMany(page => page.questionSlots).FirstOrDefault(view => view != null && view.Definition == question);
+        if (slot == null) return;
+
+        question.Solved -= OnQuestionSolved;
+        slot.Unbind();
+        slot.gameObject.SetActive(false);
     }
 
     /// <summary>Reveals an empty matching view first, then reuses a solved matching view.</summary>
     /// <param name="question">Question to show on the page it belongs to.</param>
     /// <returns>False if that page has no free or solved visual with the required slot count; otherwise true.</returns>
-    public bool ShowQuestion(QuestionDefinition question)
+    public bool ShowQuestion(QuestionDefinition question, bool restoreSolved = false)
     {
         var page = questionPages[question];
         var questionSlots = page.questionSlots;
-        if (question.IsCorrect || questionSlots.Any(view => view != null && view.Definition == question)) return true;
+        if ((!restoreSolved && question.IsCorrect) || questionSlots.Any(view => view != null && view.Definition == question)) return true;
 
-        var slot = questionSlots.FirstOrDefault(view => view != null && view.SlotCount == question.SlotCount && view.Definition == null)
-            ?? questionSlots.FirstOrDefault(view => view != null && view.SlotCount == question.SlotCount && view.IsCorrect);
+        var slot = questionSlots.FirstOrDefault(view => view != null && view.SlotCount == question.SlotCount && view.Definition == null);
+        if (slot == null && !restoreSolved)
+            slot = questionSlots.FirstOrDefault(view => view != null && view.SlotCount == question.SlotCount && view.IsCorrect);
         if (slot == null) return false;
 
-        question.Solved += OnQuestionSolved;
+        if (!question.IsCorrect) question.Solved += OnQuestionSolved;
         slot.Bind(question);
         slot.gameObject.SetActive(true);
         numberCorrectText.text = "";
