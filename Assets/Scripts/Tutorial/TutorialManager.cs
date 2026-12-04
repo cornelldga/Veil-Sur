@@ -283,11 +283,11 @@ public class TutorialManager : MonoBehaviour
                 sprintHeldTime = controls.PlayerMovement.Sprint.IsPressed() ? sprintHeldTime + Time.unscaledDeltaTime : 0f;
                 return sprintHeldTime >= SprintHoldDuration;
             case 2: return controls.PlayerMovement.Crouch.IsPressed();
-            case 3: return PhotoStorage.Instance.GetTotalOwnedPhotoCount() > photoCountAtStepStart;
+            case 3: return PhotoStorage.Instance.GetTotalOwnedPhotoCount() >= 1;
             case 4: return PhotoStorage.Instance.Photos.Any(p => p != null && p.HasSubject(PlantSubjectId));
-            case 5: return PhotoStorage.Instance.GetTotalOwnedPhotoCount() > photoCountAtStepStart; //1
-            case 6: return PhotoStorage.Instance.GetTotalOwnedPhotoCount() > photoCountAtStepStart; //2
-            case 7: return PhotoStorage.Instance.GetTotalOwnedPhotoCount() > photoCountAtStepStart; //3
+            case 5: return PhotoStorage.Instance.GetTotalOwnedPhotoCount() >= 3; //1
+            case 6: return PhotoStorage.Instance.GetTotalOwnedPhotoCount() >= 4; //2
+            case 7: return PhotoStorage.Instance.GetTotalOwnedPhotoCount() >= 5; //3
             case 8: return controls.PlayerMovement.TakePicture.WasPerformedThisFrame() && PhotoStorage.Instance.IsPhotoStorageFull();
             case 9: return state == GameManager.GameState.NOTEBOOK;
             case 10: return UIManager.Instance.Notebook != null && UIManager.Instance.Notebook.IsPhotoPreviewOpen;
