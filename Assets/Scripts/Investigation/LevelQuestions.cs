@@ -70,5 +70,7 @@ public class LevelQuestions : MonoBehaviour
             return;
         }
         UIManager.Instance.Notebook.Load(this);
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.RestoreNotebookOnSceneStart(this);
     }
 }
