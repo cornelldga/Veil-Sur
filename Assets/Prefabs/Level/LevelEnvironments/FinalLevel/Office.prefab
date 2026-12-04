@@ -262,6 +262,7 @@ Transform:
   - {fileID: 2087067853198228513}
   - {fileID: 1561954459049988217}
   - {fileID: 6899383335701510852}
+  - {fileID: 3107510801075043844}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 139.758, z: 0}
 --- !u!114 &2023272316995329301
@@ -4194,34 +4195,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 7484058416266518297, guid: 7d421fe54a25f57468c0e44a9db9df82, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 4077259006311269863}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7d421fe54a25f57468c0e44a9db9df82, type: 3}
 --- !u!4 &5098724101750102506 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7824837049242273187, guid: 7d421fe54a25f57468c0e44a9db9df82, type: 3}
   m_PrefabInstance: {fileID: 3050389783868038217}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &5587170685726868304 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7484058416266518297, guid: 7d421fe54a25f57468c0e44a9db9df82, type: 3}
-  m_PrefabInstance: {fileID: 3050389783868038217}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &4077259006311269863
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5587170685726868304}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ca7e08d520c58f40937c8f48d4dc48c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhotographableObject
-  subjectId: shelf
 --- !u!1001 &3071061644321474106
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4588,6 +4568,113 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: fb5f831c7f932471785c0e4be23a12df, type: 3}
   m_PrefabInstance: {fileID: 3136190077968936572}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3218562895197051375
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1829657333786764550}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.8499866
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -3.55
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.3600082
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.92878413
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 5.316307e-18
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.37062111
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 6.2817643e-18
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -43.508
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      propertyPath: m_Name
+      value: ClothesRack
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8164078558771037576, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3808888507465246878}
+    - targetCorrespondingSourceObject: {fileID: 8164078558771037576, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3300085168072894110}
+  m_SourcePrefab: {fileID: 100100000, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+--- !u!4 &3107510801075043844 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+  m_PrefabInstance: {fileID: 3218562895197051375}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &6766099712838163559 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8164078558771037576, guid: 0d5b695b3cedb4b9eb42fff8fcbf4556, type: 3}
+  m_PrefabInstance: {fileID: 3218562895197051375}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &3808888507465246878
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6766099712838163559}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.55583614, y: 1.665301, z: 1.2313082}
+  m_Center: {x: 0.0000038146973, y: 0.68279046, z: 0.000032782562}
+--- !u!114 &3300085168072894110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6766099712838163559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ca7e08d520c58f40937c8f48d4dc48c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhotographableObject
+  subjectId: shelf
 --- !u!1001 &3230505149438541901
 PrefabInstance:
   m_ObjectHideFlags: 0
