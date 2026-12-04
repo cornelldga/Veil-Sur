@@ -278,9 +278,20 @@ public class PhotoCameraController : SoundEvent
     /// </summary>
     private RectInt GetCaptureScreenRect(int screenWidth, int screenHeight)
     {
-        int width = screenHeight * 198 / 137;
-        int xOffset = (screenWidth - width) / 2;
-        return new RectInt(xOffset, 0, width, screenHeight);
+        // int width = screenHeight * 198 / 137;
+        // int xOffset = (screenWidth - width) / 2;
+        // return new RectInt(xOffset, 0, width, screenHeight);
+        float aspect = screenHeight * 198f / 137f;
+
+        // Matches Canvas scale now, 1080 height
+        float uiScale = Mathf.Min(screenWidth / 1920f, screenHeight / 1080f);
+
+        int height = Mathf.Min(Mathf.RoundToInt(1080f * uiScale), screenHeight);
+        int width = Mathf.Min(Mathf.RoundToInt(height * aspect), screenWidth);
+
+        int x = (screenWidth - width) / 2;
+        int y = (screenHeight - height) / 2;
+        return new RectInt(x, y, width, height);
     }
 
     /// <summary>
