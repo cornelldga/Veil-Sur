@@ -8638,7 +8638,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 8100000000000000001, guid: d892945e2f49408087c90723350f7dce, type: 3}
       propertyPath: m_Name
-      value: Poster
+      value: Landscape Poster
       objectReference: {fileID: 0}
     - target: {fileID: 8100000000000000002, guid: d892945e2f49408087c90723350f7dce, type: 3}
       propertyPath: m_Pivot.x
@@ -8719,6 +8719,26 @@ PrefabInstance:
     - target: {fileID: 8100000000000000002, guid: d892945e2f49408087c90723350f7dce, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100000000000000011, guid: d892945e2f49408087c90723350f7dce, type: 3}
+      propertyPath: m_Name
+      value: Landscape
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100000000000000014, guid: d892945e2f49408087c90723350f7dce, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 53e8c387b15e3421f951cecf79c005f2, type: 3}
+    - target: {fileID: 8100000000000000014, guid: d892945e2f49408087c90723350f7dce, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100000000000000014, guid: d892945e2f49408087c90723350f7dce, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8100000000000000014, guid: d892945e2f49408087c90723350f7dce, type: 3}
+      propertyPath: m_Color.r
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8100000000000000024, guid: d892945e2f49408087c90723350f7dce, type: 3}
       propertyPath: m_text
@@ -8861,7 +8881,8 @@ PrefabInstance:
       value: 50.375
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 8100000000000000021, guid: d892945e2f49408087c90723350f7dce, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d892945e2f49408087c90723350f7dce, type: 3}
