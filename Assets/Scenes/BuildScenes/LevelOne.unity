@@ -6203,6 +6203,34 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 8932829817986405496}
     - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
+      propertyPath: pages.Array.data[0].layout.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
+      propertyPath: pages.Array.data[1].layout.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
+      propertyPath: 'pages.Array.data[0].layout.Array.data[0]'
+      value: 
+      objectReference: {fileID: 870380109858055660, guid: 793841a035aaf4012b59b55c405b1bec, type: 3}
+    - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
+      propertyPath: 'pages.Array.data[0].layout.Array.data[1]'
+      value: 
+      objectReference: {fileID: 548882930398900757, guid: f9014d60d51394291a0212be5cfd8a25, type: 3}
+    - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
+      propertyPath: 'pages.Array.data[0].layout.Array.data[2]'
+      value: 
+      objectReference: {fileID: 7888451318037052166, guid: 31ac09cd9744d4216b66679dc6848efc, type: 3}
+    - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
+      propertyPath: 'pages.Array.data[1].layout.Array.data[0]'
+      value: 
+      objectReference: {fileID: 7562969583731632199, guid: 971ab7fa1c4fb4fdb970399154de6ecf, type: 3}
+    - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
+      propertyPath: 'pages.Array.data[1].layout.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1597141814331547500, guid: b36f6197daf044f02a5f92ba23f2481a, type: 3}
+    - target: {fileID: 1180308275939020150, guid: ddef6672a69d49c29ad4d10812bde9a8, type: 3}
       propertyPath: pages.Array.data[0].startQuestions.Array.size
       value: 3
       objectReference: {fileID: 0}
