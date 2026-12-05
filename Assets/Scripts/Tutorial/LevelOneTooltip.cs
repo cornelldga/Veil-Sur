@@ -22,6 +22,11 @@ public class LevelOneTooltip : MonoBehaviour
         // wait for both the elevator arrival and the opening dialogue
         yield return null;
         var introduction = FindFirstObjectByType<LevelOneDialogue>();
+        if (introduction == null || !introduction.ShowIntroduction)
+        {
+            gameObject.SetActive(false);
+            yield break;
+        }
         yield return new WaitUntil(() => introduction == null || !introduction.OpeningDialoguePending);
         yield return new WaitUntil(() => DialogueManager.Instance == null || !DialogueManager.Instance.IsDialogueActive);
         promptText.enabled = true;
