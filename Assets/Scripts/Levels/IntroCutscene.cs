@@ -1,20 +1,33 @@
+// Intro Cutscene: plays the intro video, then loads the tutorial when the video ends or the player
+// skips with Enter/Space. Shows a "Press Enter or Space to skip" hint that fades out after a few
+// seconds and comes back on any input, and pauses the video and its sound with the game.
+
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.Video;
 
 public class IntroCutscene : MonoBehaviour
 {
+    [Tooltip("The VideoPlayer that plays the intro video.")]
     [SerializeField] private VideoPlayer videoPlayer;
+    [Tooltip("Scene to load when the video ends or is skipped.")]
     [SerializeField] private string nextSceneName = "TutorialLevel";
-    [Tooltip("Optional CanvasGroup on the \"Press Enter or Space to skip\" box (background + text). Fades in to its starting alpha once the video starts.")]
+    [Tooltip("Optional CanvasGroup on the skip hint box (background + text).")]
     [SerializeField] private CanvasGroup skipHint;
+    [Tooltip("Seconds the skip hint stays fully visible before fading out. Any key, click, or controller button restarts it.")]
+    [SerializeField] private float skipHintVisibleDuration = 3f;
 
     private bool isLeaving;
-    // Seconds after the video starts before the skip hint fades in, and how long the fade takes
+    // Seconds into the video before the skip hint first fades in, and how long each fade takes
     private const float skipHintDelay = 1.5f;
     private const float skipHintFadeDuration = 0.5f;
     private float skipHintTargetAlpha;
+    // 0 = hidden, 1 = fully shown
+    private float skipHintLevel;
+    // Seconds left before the hint fades out
+    private float skipHintTimeLeft;
     // Seconds the video's sound fades in at the start, and fades out when leaving (short so a skip feels instant)
     private const float videoAudioFadeInDuration = 0.75f;
     private const float videoAudioFadeOutDuration = 0.4f;
@@ -48,6 +61,7 @@ public class IntroCutscene : MonoBehaviour
         {
             skipHintTargetAlpha = skipHint.alpha;
             skipHint.alpha = 0f;
+            skipHintTimeLeft = skipHintVisibleDuration;
         }
 
         // Skip straight to the tutorial until the intro video exists.
@@ -76,16 +90,15 @@ public class IntroCutscene : MonoBehaviour
     }
 
     /// <summary>
-    /// Fades the skip hint in a moment into the video, and skips on Enter or Space.
+    /// Fades the skip hint and the video's sound, and skips on Enter or Space.
     /// Does nothing while the game is paused or once the next scene is loading.
     /// </summary>
     private void Update()
     {
         if (isLeaving || GameManager.Instance.state == GameManager.GameState.PAUSED) return;
 
-        // Follows the video's own clock, so the fade holds still while the video is paused
-        if (skipHint != null)
-            skipHint.alpha = Mathf.Clamp01(((float)videoPlayer.time - skipHintDelay) / skipHintFadeDuration) * skipHintTargetAlpha;
+        if (skipHint != null && videoPlayer.time >= skipHintDelay)
+            UpdateSkipHint();
         if (videoAudio != null)
             videoAudio.volume = Mathf.Clamp01((float)videoPlayer.time / videoAudioFadeInDuration) * videoAudioVolume;
 
@@ -93,6 +106,46 @@ public class IntroCutscene : MonoBehaviour
         // Not Escape: GameManager uses it to pause, which freezes the video
         if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
             Leave();
+    }
+
+    /// <summary>
+    /// Fades the skip hint in, holds it for skipHintVisibleDuration, then fades it out.
+    /// Any input restarts the hold, which fades it back in if it was hidden.
+    /// </summary>
+    private void UpdateSkipHint()
+    {
+        if (AnyInputPressed()) skipHintTimeLeft = skipHintVisibleDuration;
+        if (skipHintLevel >= 1f) skipHintTimeLeft -= Time.deltaTime;
+
+        float target = skipHintTimeLeft > 0f ? 1f : 0f;
+        skipHintLevel = Mathf.MoveTowards(skipHintLevel, target, Time.deltaTime / skipHintFadeDuration);
+        skipHint.alpha = skipHintLevel * skipHintTargetAlpha;
+    }
+
+    /// <summary>
+    /// Checks for a keyboard key (except Escape, which pauses), mouse click, or controller button this frame.
+    /// </summary>
+    /// <returns>true if any of them was pressed this frame</returns>
+    private bool AnyInputPressed()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.anyKey.wasPressedThisFrame && !keyboard.escapeKey.wasPressedThisFrame)
+            return true;
+
+        Mouse mouse = Mouse.current;
+        if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame))
+            return true;
+
+        Gamepad gamepad = Gamepad.current;
+        if (gamepad != null)
+        {
+            foreach (InputControl control in gamepad.allControls)
+            {
+                if (control is ButtonControl button && button.wasPressedThisFrame) return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -127,6 +180,7 @@ public class IntroCutscene : MonoBehaviour
     /// Fades the video's sound to silent over unscaled time (so pausing can't stall it),
     /// then hands over to the next scene.
     /// </summary>
+    /// <returns>the coroutine that runs the fade</returns>
     private IEnumerator FadeOutThenLeave()
     {
         if (videoAudio != null)
