@@ -8,20 +8,20 @@ using UnityEngine.UI;
 /// <summary>Binds editor-authored question data to the notebook's configured UI slots.</summary>
 public class NotebookUIController : SoundEvent
 {
-    [System.Serializable]
     public class NotebookPage
     {
-        // Assigned per level by LevelQuestions.
-        [System.NonSerialized] public QuestionDefinition[] startQuestions = System.Array.Empty<QuestionDefinition>();
-        [Tooltip("Question views for this page. Unassigned entries are ignored.")]
+        public QuestionDefinition[] startQuestions = System.Array.Empty<QuestionDefinition>();
         public QuestionNote[] questionSlots = System.Array.Empty<QuestionNote>();
+        internal readonly List<GameObject> layouts = new();
         internal readonly Queue<QuestionDefinition> pendingQuestions = new();
         internal bool uploaded;
     }
 
     [Tooltip("Photo tab belonging to this notebook prefab.")]
     [SerializeField] private PhotoTabScript photoTab;
-    [SerializeField] private NotebookPage[] pages = { new(), new() };
+    [Tooltip("Parent under which each level's page layouts are created.")]
+    [SerializeField] private RectTransform pageParent;
+    private NotebookPage[] pages = { new() };
     [Header("Photo Preview")]
     [SerializeField] private GameObject photoPreview;
     [SerializeField] private RawImage photoPreviewImage;
@@ -72,8 +72,12 @@ public class NotebookUIController : SoundEvent
         ClosePhotoPreview();
         CurrentPageIndex = index;
         for (int i = 0; i < pages.Length; i++)
+        {
+            foreach (var layout in pages[i].layouts)
+                layout.SetActive(i == index);
             foreach (var slot in pages[i].questionSlots)
                 if (slot != null) slot.gameObject.SetActive(i == index && slot.Definition != null);
+        }
         RefreshPageFeedback();
         PageChanged?.Invoke();
     }
@@ -153,28 +157,51 @@ public class NotebookUIController : SoundEvent
         if (shakeTarget != null) shakeTarget.anchoredPosition = shakeOrigin;
     }
 
-    /// <summary>Replaces the previous level's questions with this level's and resets notebook progress.</summary>
-    public void Load(LevelQuestions level)
+   public void Load(LevelQuestions level)
     {
-        if (level.PageCount > pages.Length)
-            Debug.LogWarning($"{level.name} defines {level.PageCount} pages but the notebook only has {pages.Length}.", level);
-
         ClearLevel();
-        for (int i = 0; i < pages.Length; i++) pages[i].startQuestions = level.GetStartQuestions(i);
+
+        pages = new NotebookPage[Mathf.Max(1, level.PageCount)];
+        for (int i = 0; i < pages.Length; i++)
+        {
+            var page = pages[i] = new NotebookPage();
+            page.startQuestions = level.GetStartQuestions(i);
+
+            var slots = new List<QuestionNote>();
+            foreach (var prefab in level.GetLayouts(i))
+            {
+                if (prefab == null) continue;
+                var layout = Instantiate(prefab, pageParent, false);
+                page.layouts.Add(layout);
+                slots.AddRange(layout.GetComponentsInChildren<QuestionNote>(true));
+            }
+            page.questionSlots = slots.ToArray();
+        }
+
         Initialize(level.StartingPuzzles);
     }
 
     private void ClearLevel()
     {
+        StopShake();
         UnsubscribeAll();
+
+        foreach (var page in pages)
+        {
+            foreach (var slot in page.questionSlots)
+                if (slot != null) slot.Unbind();
+            foreach (var layout in page.layouts)
+            {
+                if (layout == null) continue;
+                layout.SetActive(false);
+                Destroy(layout);
+            }
+        }
+
         questionPages.Clear();
         puzzles.Clear();
         newlyUnlockedCount = 0;
-        foreach (var page in pages)
-        {
-            page.pendingQuestions.Clear();
-            page.uploaded = false;
-        }
+        CurrentPageIndex = 0;
     }
 
     private void Initialize(IReadOnlyList<PuzzleInteractable> startingPuzzles)
