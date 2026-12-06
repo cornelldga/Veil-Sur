@@ -39,11 +39,18 @@ public class DocumentScanner : MonoBehaviour
         controls.PlayerMovement.TakePicture.performed -= OnScan;
     }
 
+    private bool IsPaused()
+    {
+        return Time.timeScale == 0f
+            || GameManager.Instance.state == GameManager.GameState.PAUSED;
+    }
+
     /// <summary>
     /// Starts scanning a document is open, the player is not already in the camera or notebook, and storage has space.
     /// </summary>
     private void OnScan(InputAction.CallbackContext ctx)
     {
+        if (IsPaused()) { return; }
         if (isScanning || !playerState.GetDocOpen() || playerState.GetPhotoMode() || playerState.GetNotebookOpen())
         {
             return;
