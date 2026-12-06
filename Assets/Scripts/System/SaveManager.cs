@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,6 +14,8 @@ public class SaveManager : MonoBehaviour
         public string fileName;
         public string subjectId;
         public int slot;
+        public string photoId;
+        public string Id => string.IsNullOrEmpty(photoId) ? fileName : photoId;
     }
 
     [System.Serializable]
@@ -22,7 +25,14 @@ public class SaveManager : MonoBehaviour
         public bool isCorrect;
         // notebook page the question is unlocked on, -1 if it isn't unlocked
         public int unlockedPage = -1;
-        public PhotoSaveData photo;
+        public List<PhotoSaveData> photos = new();
+        public PhotoSaveData photo; // Legacy saves stored only the first slot here.
+    }
+
+    [Serializable]
+    private class DeathNotebook
+    {
+        public List<QuestionSaveData> questions = new();
     }
 
     [System.Serializable]
@@ -56,6 +66,8 @@ public class SaveManager : MonoBehaviour
         public List<DeathMarkerSaveData> deathMarkers = new();
     }
     string savePath;
+    private bool loadingCheckpoint;
+    private static string PhotoFolder => Path.Combine(Application.persistentDataPath, "Photos");
 
     public static SaveManager Instance;
     [Header("Death Markers")]
@@ -102,12 +114,12 @@ public class SaveManager : MonoBehaviour
             if (fpc != null) data.cameraVerticalLook = fpc.VerticalLook;
         }
 
-        string photoFolder = Path.Combine(Application.persistentDataPath, "Photos");
+        string photoFolder = PhotoFolder;
 
         if (!Directory.Exists(photoFolder))
             Directory.CreateDirectory(photoFolder);
 
-        // Clear old images
+        // Only clear checkpoint images. The death notebook has its own subfolders.
         foreach (string file in Directory.GetFiles(photoFolder))
             File.Delete(file);
 
@@ -118,21 +130,11 @@ public class SaveManager : MonoBehaviour
                 data.photos.Add(savePhoto);
         }
 
-        // each question saves its progress and the photo attached to it
+        // Save question progress and keep solved answers' photos in their original slots.
         if (LevelQuestions.Current != null)
         {
-            NotebookUIController notebook = UIManager.Instance != null ? UIManager.Instance.Notebook : null;
-            int questionIndex = 0;
             foreach (QuestionDefinition question in LevelQuestions.Current.AllQuestions())
-            {
-                data.questions.Add(new QuestionSaveData
-                {
-                    questionId = SaveId(question),
-                    isCorrect = question.IsCorrect,
-                    unlockedPage = notebook != null ? notebook.UnlockedPage(question) : -1,
-                    photo = SavePhoto(question.Photo, photoFolder, $"question_{questionIndex++}.png", -1)
-                });
-            }
+                data.questions.Add(SaveQuestion(question, $"question_{data.questions.Count}"));
 
             foreach (PuzzleInteractable puzzle in LevelQuestions.Current.AllPuzzles())
             {
@@ -170,7 +172,7 @@ public class SaveManager : MonoBehaviour
 
     public async Task<bool> LoadGameAsync()
     {
-        if (!File.Exists(savePath))
+        if (loadingCheckpoint || !File.Exists(savePath))
         {
             return false;
         }
@@ -184,46 +186,67 @@ public class SaveManager : MonoBehaviour
             return false;
         }
 
-        // wait for the scene to finish loading so we apply the save to the new level's player,
-        // and so GameManager's scene-load ClearAll runs before we restore photos
-        if (!await GameManager.Instance.LoadSceneAsync(data.sceneName))
-            return false;
+        loadingCheckpoint = true;
+        try
+        {
+            if (!await GameManager.Instance.LoadSceneAsync(data.sceneName))
+                return false;
 
-        // load player first (the Player is kept between levels)
-        GameObject player = GameManager.PlayerInstance;
-        player.SetActive(false);
-        player.transform.position = data.playerPosition;
-        player.transform.rotation = data.playerRotation;
-        player.SetActive(true);
+            GameObject player = GameManager.PlayerInstance;
+            player.SetActive(false);
+            player.transform.position = data.playerPosition;
+            player.transform.rotation = data.playerRotation;
+            player.SetActive(true);
 
-        FirstPersonController fpc = player.GetComponent<FirstPersonController>();
-        if (fpc != null) fpc.SetVerticalLook(data.cameraVerticalLook);
+            FirstPersonController fpc = player.GetComponent<FirstPersonController>();
+            if (fpc != null) fpc.SetVerticalLook(data.cameraVerticalLook);
 
-        // load photos
-        LoadPhotos(data);
+            // Wait for the notebook bindings and dialogue to initialize in Start.
+            await Awaitable.NextFrameAsync();
+            LoadPuzzleProgress(data);
+            RestoreNotebook(data);
 
-        // wait a frame so the new scene's Start methods (which load the level's dialogue) have run
+            if (DialogueManager.Instance != null)
+                DialogueManager.Instance.RestorePlayedSections(data.playedDialogue);
+
+            if (TutorialManager.Instance != null)
+                TutorialManager.Instance.RestoreProgress(data.tutorialStep, data.tutorialStarted);
+            return true;
+        }
+        finally
+        {
+            loadingCheckpoint = false;
+        }
+    }
+
+    internal async void RestoreNotebookOnSceneStart(LevelQuestions level)
+    {
+        if (loadingCheckpoint) return;
+
         await Awaitable.NextFrameAsync();
+        if (!loadingCheckpoint && level != null && LevelQuestions.Current == level)
+            RestoreNotebook(new SaveData { sceneName = level.gameObject.scene.name });
+    }
 
-        // load question and puzzle progress, now that LevelQuestions has loaded this level's questions into the notebook
+    private void RestoreNotebook(SaveData data)
+    {
+        try
+        {
+            MergeDeathNotebook(data);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"Couldn't read solved answers for '{data.sceneName}': {exception.Message}");
+        }
+
+        if (data.questions.Count == 0 && data.photos.Count == 0) return;
+        LoadPhotos(data);
         LoadQuestionProgress(data);
-        LoadPuzzleProgress(data);
-
-        // load dialogue progress
-        if (DialogueManager.Instance != null)
-            DialogueManager.Instance.RestorePlayedSections(data.playedDialogue);
-
-        // load tutorial progress, after photos so the tutorial counts from the restored photos
-        if (TutorialManager.Instance != null)
-            TutorialManager.Instance.RestoreProgress(data.tutorialStep, data.tutorialStarted);
-        return true;
     }
 
     private void LoadPhotos(SaveData data)
     {
-        PhotoStorage.Instance.ClearAll();
-
-        string photoFolder = Path.Combine(Application.persistentDataPath, "Photos");
+        string photoFolder = PhotoFolder;
 
         // question photos first: each one passes through storage and is moved out to its question,
         // so they never take up the storage slots the stored photos need
@@ -252,24 +275,41 @@ public class SaveManager : MonoBehaviour
 
         foreach (QuestionSaveData saveQuestion in data.questions)
         {
+            if (!saveQuestion.isCorrect) continue;
             if (!questions.TryGetValue(saveQuestion.questionId, out QuestionDefinition question))
             {
                 Debug.LogWarning($"Saved question '{saveQuestion.questionId}' no longer exists, skipping it.");
                 continue;
             }
 
-            Photo photo = LoadPhoto(saveQuestion.photo, photoFolder);
-            if (photo == null)
-                continue;
-
-            // same path the notebook uses: the photo has to be owned by storage before it can move to a question
-            if (!PhotoStorage.Instance.AddPhoto(photo) || !PhotoStorage.Instance.MoveToQuestion(photo, question))
+            if (saveQuestion.photos == null || saveQuestion.photos.Count == 0)
             {
-                Debug.LogWarning($"Couldn't restore the photo for question '{saveQuestion.questionId}'.");
-                if (!PhotoStorage.Instance.RemovePhoto(photo))
-                    DestroyPhoto(photo);
+                RestoreQuestionPhoto(saveQuestion.photo, photoFolder, question, 0);
+                continue;
             }
+
+            foreach (PhotoSaveData savePhoto in saveQuestion.photos)
+                if (savePhoto != null)
+                    RestoreQuestionPhoto(savePhoto, photoFolder, question, savePhoto.slot);
         }
+    }
+
+    private void RestoreQuestionPhoto(PhotoSaveData savePhoto, string photoFolder, QuestionDefinition question, int slot)
+    {
+        if (slot < 0 || slot >= question.SlotCount || question.GetPhoto(slot) != null)
+            return;
+
+        Photo photo = LoadPhoto(savePhoto, photoFolder);
+        if (photo == null)
+            return;
+
+        PhotoStorage storage = PhotoStorage.Instance;
+        if (storage.AddPhoto(photo) && storage.MoveToQuestion(photo, question, slot))
+            return;
+
+        Debug.LogWarning($"Couldn't restore photo slot {slot} for question '{SaveId(question)}'.");
+        if (!storage.RemovePhoto(photo))
+            DestroyPhoto(photo);
     }
 
     private void LoadQuestionProgress(SaveData data)
@@ -280,17 +320,25 @@ public class SaveManager : MonoBehaviour
         NotebookUIController notebook = UIManager.Instance != null ? UIManager.Instance.Notebook : null;
         Dictionary<string, QuestionDefinition> questions = FindQuestions();
 
-        // solved first, so the notebook can reuse solved questions' slots for the unlocked ones
+        // Mark the answers before showing questions that depend on them.
         foreach (QuestionSaveData saveQuestion in data.questions)
             if (saveQuestion.isCorrect && questions.TryGetValue(saveQuestion.questionId, out QuestionDefinition question))
+            {
                 question.RestoreSolved();
+                if (saveQuestion.unlockedPage < 0)
+                    notebook?.HideSolvedQuestion(question);
+            }
 
         if (notebook == null)
             return;
 
-        foreach (QuestionSaveData saveQuestion in data.questions)
+        foreach (QuestionSaveData saveQuestion in data.questions.OrderBy(question => question.isCorrect))
             if (saveQuestion.unlockedPage >= 0 && questions.TryGetValue(saveQuestion.questionId, out QuestionDefinition question))
                 notebook.RestoreUnlocked(question, saveQuestion.unlockedPage);
+
+        foreach (QuestionSaveData saveQuestion in data.questions)
+            if (saveQuestion.isCorrect && questions.TryGetValue(saveQuestion.questionId, out QuestionDefinition question))
+                notebook.RestoreFollowups(question, saveQuestion.unlockedPage);
 
         notebook.RefreshPageFeedback();
     }
@@ -338,6 +386,24 @@ public class SaveManager : MonoBehaviour
         return path;
     }
 
+    private QuestionSaveData SaveQuestion(QuestionDefinition question, string filePrefix)
+    {
+        var saved = new QuestionSaveData
+        {
+            questionId = SaveId(question),
+            isCorrect = question.IsCorrect,
+            unlockedPage = UIManager.Instance?.Notebook?.UnlockedPage(question) ?? -1
+        };
+        if (!saved.isCorrect) return saved;
+
+        for (int slot = 0; slot < question.SlotCount; slot++)
+        {
+            PhotoSaveData photo = SavePhoto(question.GetPhoto(slot), PhotoFolder, $"{filePrefix}_{slot}.png", slot);
+            if (photo != null) saved.photos.Add(photo);
+        }
+        return saved;
+    }
+
     /// <summary>Writes a photo's image to the photo folder. Returns null if there is nothing to save.</summary>
     private PhotoSaveData SavePhoto(Photo photo, string photoFolder, string fileName, int slot)
     {
@@ -355,7 +421,8 @@ public class SaveManager : MonoBehaviour
         {
             fileName = fileName,
             subjectId = photo.SubjectId(),
-            slot = slot
+            slot = slot,
+            photoId = photo.SaveId
         };
     }
 
@@ -374,6 +441,7 @@ public class SaveManager : MonoBehaviour
         tex.LoadImage(File.ReadAllBytes(path));
 
         Photo photo = new GameObject("Photo").AddComponent<Photo>();
+        photo.SaveId = savePhoto.Id;
         photo.SetImage(tex);
         photo.SetSubject(savePhoto.subjectId);
         return photo;
@@ -436,11 +504,99 @@ public class SaveManager : MonoBehaviour
         while (deathMarkers.FindAll(m => m.sceneName == sceneName).Count > maxMarkersPerLevel)
             deathMarkers.RemoveAt(deathMarkers.FindIndex(m => m.sceneName == sceneName));
 
+        try
+        {
+            SaveDeathNotebook(sceneName);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"Couldn't save solved answers for '{sceneName}': {exception.Message}");
+        }
+
         if (!File.Exists(savePath)) return;
         SaveData data = JsonUtility.FromJson<SaveData>(File.ReadAllText(savePath));
         if (data == null) return;
         data.deathMarkers = new List<DeathMarkerSaveData>(deathMarkers);
         File.WriteAllText(savePath, JsonUtility.ToJson(data, true));
+    }
+
+    private static string DeathNotebookFolder(string sceneName) => Path.Combine("Notebook", Uri.EscapeDataString(sceneName));
+
+#if UNITY_EDITOR
+    [UnityEditor.MenuItem("Tools/Veil-Sur/Reset Current Level Save")]
+    private static void ResetCurrentLevelSave()
+    {
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        string checkpoint = Path.Combine(Application.persistentDataPath, "save.json");
+        string notebook = Path.Combine(PhotoFolder, DeathNotebookFolder(sceneName));
+
+        if (!UnityEditor.EditorUtility.DisplayDialog("Reset Level Save",
+            $"Delete the checkpoint, death markers, and saved notebook for {sceneName}?", "Reset", "Cancel"))
+            return;
+
+        if (File.Exists(checkpoint))
+        {
+            SaveData saved = JsonUtility.FromJson<SaveData>(File.ReadAllText(checkpoint));
+            if (saved != null)
+            {
+                saved.deathMarkers?.RemoveAll(marker => marker.sceneName == sceneName);
+                if (saved.sceneName == sceneName)
+                    saved = new SaveData { deathMarkers = saved.deathMarkers };
+
+                File.WriteAllText(checkpoint, JsonUtility.ToJson(saved, true));
+            }
+        }
+
+        if (Directory.Exists(notebook)) Directory.Delete(notebook, recursive: true);
+    }
+
+    [UnityEditor.MenuItem("Tools/Veil-Sur/Reset Current Level Save", true)]
+    private static bool CanResetCurrentLevelSave() => !UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode &&
+        !string.IsNullOrEmpty(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path);
+#endif
+
+    private static DeathNotebook ReadDeathNotebook(string path) => File.Exists(path)
+        ? JsonUtility.FromJson<DeathNotebook>(File.ReadAllText(path)) ?? new DeathNotebook()
+        : new DeathNotebook();
+
+    private void SaveDeathNotebook(string sceneName)
+    {
+        if (LevelQuestions.Current == null) return;
+        var solved = LevelQuestions.Current.AllQuestions().Where(question => question.IsCorrect).ToList();
+        if (solved.Count == 0) return;
+
+        string folder = DeathNotebookFolder(sceneName);
+        Directory.CreateDirectory(Path.Combine(PhotoFolder, folder));
+        string path = Path.Combine(PhotoFolder, folder, "questions.json");
+        DeathNotebook notebook = ReadDeathNotebook(path);
+        foreach (QuestionDefinition question in solved)
+        {
+            string id = SaveId(question);
+            QuestionSaveData saved = notebook.questions.Find(entry => entry.questionId == id);
+            if (saved == null)
+                notebook.questions.Add(SaveQuestion(question, Path.Combine(folder, $"question_{notebook.questions.Count}")));
+            else if (UIManager.Instance?.Notebook != null)
+                saved.unlockedPage = UIManager.Instance.Notebook.UnlockedPage(question);
+        }
+
+        string pendingPath = path + ".tmp";
+        File.WriteAllText(pendingPath, JsonUtility.ToJson(notebook, true));
+        if (File.Exists(path)) File.Replace(pendingPath, path, null);
+        else File.Move(pendingPath, path);
+    }
+
+    private void MergeDeathNotebook(SaveData data)
+    {
+        string path = Path.Combine(PhotoFolder, DeathNotebookFolder(data.sceneName), "questions.json");
+        foreach (QuestionSaveData saved in ReadDeathNotebook(path).questions)
+        {
+            int index = data.questions.FindIndex(question => question.questionId == saved.questionId);
+            if (index >= 0) data.questions[index] = saved;
+            else data.questions.Add(saved);
+
+            // A photo moved from checkpoint storage to a solved answer belongs in that answer.
+            data.photos.RemoveAll(photo => saved.photos.Any(evidence => evidence.Id == photo.Id));
+        }
     }
 
     /// <summary>Places a marker prefab at every recorded death in the given scene.</summary>
