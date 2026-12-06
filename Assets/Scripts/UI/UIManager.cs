@@ -82,9 +82,9 @@ public class UIManager : MonoBehaviour
 
         Instance = this;
         
-        cameraModeLabel = transform.Find("CameraView/ModeLabel").GetComponent<TMP_Text>();
-        cameraModeIcon = transform.Find("CameraView/CameraModeIcon").gameObject;
-        documentModeIcon = transform.Find("CameraView/DocumentModeIcon").gameObject;
+        cameraModeLabel = transform.Find("SafeFrame/CameraView/ModeLabel").GetComponent<TMP_Text>();
+        cameraModeIcon = transform.Find("SafeFrame/CameraView/CameraModeIcon").gameObject;
+        documentModeIcon = transform.Find("SafeFrame/CameraView/DocumentModeIcon").gameObject;
 
         cameraModeIcon.SetActive(cameraMode == PhotoCameraController.CameraMode.Photo);
         documentModeIcon.SetActive(false);
