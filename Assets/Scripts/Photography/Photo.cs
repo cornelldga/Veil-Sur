@@ -11,6 +11,7 @@ public class Photo : MonoBehaviour
     private string subjectId;
 
     public Texture ImageTexture => image;
+    internal string SaveId { get; set; } = System.Guid.NewGuid().ToString("N");
     public const string DocumentScanSubjectId = "DocumentScan";
     public const string DocumentScanPrefix = "scan:";
 

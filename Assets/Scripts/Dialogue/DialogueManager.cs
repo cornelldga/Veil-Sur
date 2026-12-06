@@ -78,6 +78,37 @@ public class DialogueManager : MonoBehaviour {
     }
 
     /// <summary>
+    /// hide dialogue while the notebook is open, saving the current line tho
+    /// </summary>
+    private void OnEnable()
+    {
+        if (Instance != this) return;
+        GameManager.StateChanged += OnGameStateChanged;
+    }
+
+    private void OnDisable()
+    {
+        GameManager.StateChanged -= OnGameStateChanged;
+    }
+
+    private void OnGameStateChanged(GameManager.GameState oldState, GameManager.GameState newState)
+    {
+        if (!isDialogueActive) return;
+
+        if (newState == GameManager.GameState.NOTEBOOK)
+        {
+            HideClickPrompt();
+            HideDialogue();
+        }
+        else if (newState != GameManager.GameState.PAUSED)
+        {
+            ShowDialogue();
+            // don't allow clicks to advance dialogue when notebook open.
+            startedFrame = Time.frameCount;
+        }
+    }
+
+    /// <summary>
     /// loads the levl 
     /// </summary>
     /// <param name="level"> corresponding lvl</param>
@@ -144,7 +175,7 @@ public class DialogueManager : MonoBehaviour {
     /// goes to next line of dialogue when box is clicked
     /// </summary>
     public void NextLine(){
-        if (!isDialogueActive || currentSection == null || IsPaused()){
+        if (!isDialogueActive || currentSection == null || IsDialogueSuspended() || Time.frameCount == startedFrame){
             return;
         }
 
@@ -210,11 +241,13 @@ public class DialogueManager : MonoBehaviour {
     }
 
     /// <summary>
-    /// true while the game is paused, so clicks and typing shouldn't progress the dialogue
+    /// true while paused or using the notebook, so clicks and typing don't progress dialogue
     /// </summary>
-    private bool IsPaused()
+    private bool IsDialogueSuspended()
     {
-        return GameManager.Instance != null && GameManager.Instance.state == GameManager.GameState.PAUSED;
+        return GameManager.Instance != null &&
+            (GameManager.Instance.state == GameManager.GameState.PAUSED ||
+             GameManager.Instance.state == GameManager.GameState.NOTEBOOK);
     }
 
     /// <summary>
@@ -250,7 +283,8 @@ public class DialogueManager : MonoBehaviour {
     /// </summary>
     public void ShowDialogue()
     {
-        dialogueBox.SetActive(true);
+        dialogueBox.SetActive(GameManager.Instance == null ||
+            GameManager.Instance.state != GameManager.GameState.NOTEBOOK);
     }
 
     /// <summary>
@@ -266,7 +300,7 @@ public class DialogueManager : MonoBehaviour {
     /// </summary>
     private void Update()
     {
-        if (!isDialogueActive || Time.frameCount == startedFrame || IsPaused()) return;
+        if (!isDialogueActive || Time.frameCount == startedFrame || IsDialogueSuspended()) return;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             if (isTyping) FinishTyping();
