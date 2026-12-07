@@ -15,6 +15,7 @@ public class GameManager : MonoBehaviour
     public static Camera PlayerCamera { get; set; }
 
     [Header("Music")]
+    [SerializeField] private AudioClip titleMusic;
     [SerializeField] private AudioClip lobbyMusic;
     // Seconds the music fades out when leaving the title, and fades in when a scene's music starts
     private const float menuMusicFadeOutDuration = 1f;
@@ -639,6 +640,8 @@ public class GameManager : MonoBehaviour
         switch (sceneName)
         {
             case "TitleScreen":
+                AudioManager.Instance.FadeInMusic(titleMusic, musicFadeInDuration);
+                break;
             case "TutorialLevel":
                 AudioManager.Instance.FadeInMusic(lobbyMusic, musicFadeInDuration);
                 break;

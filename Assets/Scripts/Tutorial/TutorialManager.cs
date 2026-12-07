@@ -10,13 +10,11 @@ using UnityEngine.UI;
 /// </summary>
 public class TutorialManager : MonoBehaviour
 {
-    [Tooltip("Text that displays the current tutorial prompt")]
-    [SerializeField] private TMP_Text promptText;
 
-    [Tooltip("Optional background panel Image behind the tutorial prompt")]
-    [SerializeField] private Image backgroundImage;
-    [Tooltip("Optional CanvasGroup on the prompt container so background and text fade together")]
-    [SerializeField] private CanvasGroup containerCanvasGroup;
+    // Optional background panel Image behind the tutorial prompt
+    private Image backgroundImage;
+    // Optional CanvasGroup on the prompt container so background and text fade together
+    private CanvasGroup containerCanvasGroup;
     [Tooltip("Background panel color")]
     [SerializeField] private Color backgroundColor = new(0.06f, 0.06f, 0.08f, 0.88f);
     [Tooltip("Highlight color behind key names")]
@@ -129,7 +127,17 @@ public class TutorialManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this)
+        {
+            Instance = null;
+
+            if (UIManager.Instance != null)
+            {
+                UIManager.Instance.tutorialText.text = "";
+                SetPromptAlpha(0f);
+                if (containerRect != null) containerRect.anchoredPosition = basePosition;
+            }
+        }
     }
 
     /// <summary>
@@ -151,7 +159,7 @@ public class TutorialManager : MonoBehaviour
         tutorialStarted = started;
         hasSeenDialogue = true;
         photoCountAtStepStart = PhotoStorage.Instance.GetTotalOwnedPhotoCount();
-        promptText.text = "";
+        UIManager.Instance.tutorialText.text = "";
         SetPromptAlpha(0f);
     }
 
@@ -159,12 +167,14 @@ public class TutorialManager : MonoBehaviour
     {
         Instance = this;
         controls = GameManager.Controls;
+    }
 
-        // The prompt is display-only; don't let it swallow clicks meant for UI underneath it.
-        promptText.raycastTarget = false;
+    private void Start()
+    {
+        playerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
 
-        if (backgroundImage == null)
-            backgroundImage = GetComponent<Image>();
+        backgroundImage = UIManager.Instance.tutorialBackground;
+        containerCanvasGroup = UIManager.Instance.tutorialCanvasGroup;
 
         if (backgroundImage != null)
         {
@@ -172,31 +182,25 @@ public class TutorialManager : MonoBehaviour
             backgroundImage.raycastTarget = false;
         }
 
-        if (containerCanvasGroup == null)
-            containerCanvasGroup = GetComponent<CanvasGroup>();
-
         if (containerCanvasGroup != null)
         {
             containerCanvasGroup.blocksRaycasts = false;
             containerCanvasGroup.interactable = false;
         }
 
-        // Move the container RectTransform if a background Image is attached to it; otherwise move promptText.
+        // Move the container RectTransform if a background Image is assigned; otherwise move tutorialText.
         containerRect = backgroundImage != null
             ? backgroundImage.rectTransform
-            : promptText.rectTransform;
-
+            : UIManager.Instance.tutorialText.rectTransform;
         basePosition = containerRect.anchoredPosition;
-    }
 
-    private void Start()
-    {
-        playerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
-        if (GameManager.Instance != null)
-            GameManager.Instance.RegisterText(promptText);
-
-        promptText.text = "";
+        UIManager.Instance.tutorialBackground.gameObject.SetActive(true);
+        UIManager.Instance.tutorialText.gameObject.SetActive(true);
+        // Make sure the text is on; alpha 0 keeps it invisible until a prompt shows
+        UIManager.Instance.tutorialText.text = "";
         SetPromptAlpha(0f);
+
+        GameManager.Instance.RegisterText(UIManager.Instance.tutorialText);
     }
 
     private void Update()
@@ -218,6 +222,7 @@ public class TutorialManager : MonoBehaviour
                 return;
             }
         }
+
 
         UpdatePromptFade();
         MoveUpandDown();
@@ -315,17 +320,17 @@ public class TutorialManager : MonoBehaviour
         if (containerCanvasGroup != null)
         {
             containerCanvasGroup.alpha = alpha;
-            promptText.alpha = 1f;
+            UIManager.Instance.tutorialText.alpha = 1f;
         }
         else
         {
-            promptText.alpha = alpha;
+            UIManager.Instance.tutorialText.alpha = alpha;
         }
     }
 
     private float GetPromptAlpha()
     {
-        return containerCanvasGroup != null ? containerCanvasGroup.alpha : promptText.alpha;
+        return containerCanvasGroup != null ? containerCanvasGroup.alpha : UIManager.Instance.tutorialText.alpha;
     }
 
     /// <summary>
@@ -337,12 +342,12 @@ public class TutorialManager : MonoBehaviour
         float fadeStep = Time.unscaledDeltaTime / fadeDuration;
         float currentAlpha = GetPromptAlpha();
 
-        if (promptText.text != wantedText)
+        if (UIManager.Instance.tutorialText.text != wantedText)
         {
             SetPromptAlpha(Mathf.MoveTowards(currentAlpha, 0f, fadeStep));
             if (GetPromptAlpha() == 0f)
             {
-                promptText.text = wantedText;
+                UIManager.Instance.tutorialText.text = wantedText;
             }
         }
         else
