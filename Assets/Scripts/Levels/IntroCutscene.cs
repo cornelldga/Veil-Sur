@@ -165,7 +165,7 @@ public class IntroCutscene : MonoBehaviour
     }
 
     /// <summary>
-    /// Fades the video's sound out, then loads the next scene through GameManager.StartFresh,
+    /// Fades the video's sound out, then loads the next scene,
     /// so that scene's own GameManager (and the level UI nested in it, e.g. the tutorial
     /// prompts) takes over. Skip and the video ending can land on the same frame, so only load once.
     /// </summary>
@@ -194,6 +194,6 @@ public class IntroCutscene : MonoBehaviour
             videoAudio.volume = 0f;
         }
 
-        GameManager.Instance.StartFresh(nextSceneName);
+        GameManager.Instance.GoToLevel(nextSceneName);
     }
 }
