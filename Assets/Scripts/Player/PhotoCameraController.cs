@@ -51,6 +51,8 @@ public class PhotoCameraController : SoundEvent
     private const string cameraIgnoreLayerName = "CameraIgnore";
     private const float ErrorShakeDuration = 0.25f; // Seconds the camera shakes when an error is shown
     private const float ErrorShakeMagnitude = 0.1f; // Max distance the camera is offset while shaking
+    private const int CaptureWidth = 1920; // New constant for 16:9 lock
+    private const int CaptureHeight = 1080; // New lock for height
     private PlayerControls controls;
     private PlayerState playerState;
     private float targetFOV;
@@ -202,7 +204,8 @@ public class PhotoCameraController : SoundEvent
         }
 
         lastPhotoTime = Time.unscaledTime;
-        RenderTexture captureRT = RenderTexture.GetTemporary(Screen.width, Screen.height, 24);
+        // RenderTexture captureRT = RenderTexture.GetTemporary(Screen.width, Screen.height, 24); UPDATED FOR 16:9
+        RenderTexture captureRT = RenderTexture.GetTemporary(CaptureWidth, CaptureHeight, 24);
         Texture2D photo = CapturePhoto(captureRT);
         RenderTexture.ReleaseTemporary(captureRT);
         //AudioManager.Instance.PlaySfxAtPosition(shutterClip, targetCamera.transform.position);
@@ -257,7 +260,9 @@ public class PhotoCameraController : SoundEvent
     private Texture2D CapturePhoto(RenderTexture captureRT)
     {
         var previousTarget = targetCamera.targetTexture;
+        Rect previousRect = targetCamera.rect;
 
+        targetCamera.rect = new Rect(0f, 0f, 1f, 1f); // Ignores letterbox
         targetCamera.targetTexture = captureRT;
         targetCamera.Render();
 
@@ -270,6 +275,7 @@ public class PhotoCameraController : SoundEvent
 
         RenderTexture.active = null;
         targetCamera.targetTexture = previousTarget;
+        targetCamera.rect = previousRect;
         return photo;
     }
 
@@ -278,9 +284,12 @@ public class PhotoCameraController : SoundEvent
     /// </summary>
     private RectInt GetCaptureScreenRect(int screenWidth, int screenHeight)
     {
-        int width = screenHeight * 198 / 137;
+        int width = Mathf.Min(screenWidth, screenHeight * 198 / 137);
         int xOffset = (screenWidth - width) / 2;
         return new RectInt(xOffset, 0, width, screenHeight);
+        // int width = screenHeight * 198 / 137;
+        // int xOffset = (screenWidth - width) / 2;
+        // return new RectInt(xOffset, 0, width, screenHeight);
     }
 
     /// <summary>
