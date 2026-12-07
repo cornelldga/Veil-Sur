@@ -7,11 +7,13 @@ public class LevelQuestions : MonoBehaviour
     [System.Serializable]
     public class Page
     {
+        public GameObject[] layout = System.Array.Empty<GameObject>();
         public QuestionDefinition[] startQuestions = System.Array.Empty<QuestionDefinition>();
     }
 
-    [Tooltip("Starting questions for each notebook page, in page order.")]
+    [Tooltip("Starting questions for each notebook page as well as the notebook UI, in page order.")]
     [SerializeField] private Page[] pages = { new(), new() };
+
 
     [Tooltip("Puzzles available to interact with from the start of the level.")]
     [SerializeField] private PuzzleInteractable[] startingPuzzles = System.Array.Empty<PuzzleInteractable>();
@@ -23,6 +25,7 @@ public class LevelQuestions : MonoBehaviour
 
     public int PageCount => pages.Length;
     public QuestionDefinition[] GetStartQuestions(int page) => page < pages.Length ? pages[page].startQuestions : System.Array.Empty<QuestionDefinition>();
+    public GameObject[] GetLayouts(int page) => page < pages.Length ? pages[page].layout : System.Array.Empty<GameObject>();
 
     private void Awake() { Current = this; }
     private void OnDestroy() { if (Current == this) Current = null; }
@@ -70,5 +73,7 @@ public class LevelQuestions : MonoBehaviour
             return;
         }
         UIManager.Instance.Notebook.Load(this);
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.RestoreNotebookOnSceneStart(this);
     }
 }

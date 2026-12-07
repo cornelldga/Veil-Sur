@@ -5345,7 +5345,7 @@ MonoBehaviour:
   proximityDetection: 3.5
   investigateCount: 3
   guaranteedStunDist: 3
-  stunDuration: 2
+  stunDuration: 3
   stunCooldown: 0
   stunEffects: {fileID: 2981872448535203727}
   spotLight: {fileID: 0}
@@ -5360,6 +5360,7 @@ MonoBehaviour:
   directConeMeshRenderer: {fileID: 8249801793772056791}
   canSeePlayer: 0
   distanceToPlayer: 0
+  isLured: 0
 --- !u!114 &7175148255011429168
 MonoBehaviour:
   m_ObjectHideFlags: 0

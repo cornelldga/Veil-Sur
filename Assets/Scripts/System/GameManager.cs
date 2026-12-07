@@ -63,6 +63,9 @@ public class GameManager : MonoBehaviour
     public string currentSceneName;
     private int currentLevelIndex;
 
+    /// <summary>True only for the scene load from the tutorial into Level One.</summary>
+    public bool ShowLevelOneIntroduction { get; private set; }
+
     private GameState _state = GameState.DEFAULT;
     public GameState state
     {
@@ -261,6 +264,7 @@ public class GameManager : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        ShowLevelOneIntroduction = currentSceneName == "TutorialLevel" && scene.name == "LevelOne";
         currentSceneName = scene.name;
         isGoingToLevel = false;
         // undo the lose state, e.g. after loading the last save from the lose panel
