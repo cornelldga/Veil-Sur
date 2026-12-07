@@ -126,6 +126,10 @@ public class UIManager : MonoBehaviour
         SettingsMenu = Instantiate(settingsMenuPrefab, parent);
         PauseMenu = Instantiate(pauseMenuPrefab, parent);
 
+        PauseScreenFront(MainMenu);
+        PauseScreenFront(SettingsMenu);
+        PauseScreenFront(PauseMenu);
+
         _groups = new Dictionary<UIGroupId, UIScreen>
         {
             { UIGroupId.MainMenu, MainMenu },
@@ -135,6 +139,18 @@ public class UIManager : MonoBehaviour
 
         foreach (var group in _groups.Values)
             group.Hide();
+    }
+
+    // Menus show above everything
+    private static void PauseScreenFront(UIScreen screen)
+    {
+        Canvas canvas = screen.GetComponent<Canvas>();
+        if (canvas == null) canvas = screen.gameObject.AddComponent<Canvas>();
+        canvas.overrideSorting = true;
+        canvas.sortingLayerID = 0;
+        canvas.sortingOrder = 1000;
+        if (screen.GetComponent<GraphicRaycaster>() == null)
+            screen.gameObject.AddComponent<GraphicRaycaster>();
     }
 
     private void Start()
@@ -240,6 +256,7 @@ public class UIManager : MonoBehaviour
 
         _activeId = id;
         _activeGroup = screen;
+        _activeGroup.transform.SetAsLastSibling();
         _activeGroup.Show();
     }
 
