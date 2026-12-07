@@ -167,6 +167,12 @@ public class TutorialManager : MonoBehaviour
     {
         Instance = this;
         controls = GameManager.Controls;
+    }
+
+    private void Start()
+    {
+        playerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
+
         backgroundImage = UIManager.Instance.tutorialBackground;
         containerCanvasGroup = UIManager.Instance.tutorialCanvasGroup;
 
@@ -182,22 +188,19 @@ public class TutorialManager : MonoBehaviour
             containerCanvasGroup.interactable = false;
         }
 
-        // Move the container RectTransform if a background Image is attached to it; otherwise move tutorialText.
+        // Move the container RectTransform if a background Image is assigned; otherwise move tutorialText.
         containerRect = backgroundImage != null
             ? backgroundImage.rectTransform
             : UIManager.Instance.tutorialText.rectTransform;
-
         basePosition = containerRect.anchoredPosition;
-    }
 
-    private void Start()
-    {
-        playerState = GameManager.PlayerInstance.GetComponent<PlayerState>();
-        if (GameManager.Instance != null)
-            GameManager.Instance.RegisterText(UIManager.Instance.tutorialText);
-
+        UIManager.Instance.tutorialBackground.gameObject.SetActive(true);
+        UIManager.Instance.tutorialText.gameObject.SetActive(true);
+        // Make sure the text is on; alpha 0 keeps it invisible until a prompt shows
         UIManager.Instance.tutorialText.text = "";
         SetPromptAlpha(0f);
+
+        GameManager.Instance.RegisterText(UIManager.Instance.tutorialText);
     }
 
     private void Update()
@@ -219,6 +222,7 @@ public class TutorialManager : MonoBehaviour
                 return;
             }
         }
+
 
         UpdatePromptFade();
         MoveUpandDown();
