@@ -69,8 +69,10 @@ public class UIManager : MonoBehaviour
     [Header("Interact Popup")]
     [SerializeField] public RawImage interact;
 
-    [Header("Tutorial Text")]
+    [Header("Tutorial Elements")]
     [SerializeField] public TMP_Text tutorialText;
+    [SerializeField] public Image tutorialBackground;
+    [SerializeField] public CanvasGroup tutorialCanvasGroup;
 
     private void Awake()
     {
@@ -89,6 +91,8 @@ public class UIManager : MonoBehaviour
         cameraModeIcon.SetActive(cameraMode == PhotoCameraController.CameraMode.Photo);
         documentModeIcon.SetActive(false);
 
+        // The prompt is display-only; don't let it swallow clicks meant for UI underneath it.
+        tutorialText.raycastTarget = false;
         
         snapOverlay.canvasRenderer.SetAlpha(0f);
         InitializeScreens();
@@ -362,58 +366,6 @@ public class UIManager : MonoBehaviour
         jumpscareImage.gameObject.SetActive(false);
     }
 
-    // /// <summary>
-    // /// Turns document mode on/off. Only works when the game state is CameraMode
-    // /// </summary>
-    // private void CameraDocumentMode(bool active)
-    // {
-    //     if (GameManager.Instance.state != GameManager.GameState.CAMERA) { return; }
-    //     if (active) CameraPictureMode(false);
-    //     if (active)
-    //     {
-    //         snapOverlay.CrossFadeAlpha(0f, 0f, true); //cancel prev fade if still running
-    //         cameraGroup.SetActive(true);
-    //     }
-
-    // }
-
-    // /// <summary>
-    // /// Turns camera mode on/off. Only works when game state is CameraMode
-    // /// </summary>
-    // private void CameraPictureMode(bool active)
-    // {
-    //     if (GameManager.Instance.state != GameManager.GameState.CAMERA) { return; }
-    //     if (active) CameraDocumentMode(false);
-    //     cameraGroup.SetActive(active);
-    // }
-
-    // public void FixedUpdate()
-    // {
-    //     //TODO this is janky hiding every time, somebody should be assigned to make this smoother
-    //     HideAll();
-    //     switch (GameManager.Instance.state)
-    //     {
-    //         case GameManager.GameState.CAMERA:
-    //             if (cameraMode == PhotoCameraController.CameraMode.Photo)
-    //             {
-    //                 CameraPictureMode(true);
-    //             }
-    //             else
-    //             {
-    //                 CameraDocumentMode(true);
-    //             }
-    //             break;
-    //         case GameManager.GameState.DEFAULT:
-    //             //no UI
-    //             break;
-    //         case GameManager.GameState.NOTEBOOK:
-    //             //TODO make it show up and make the notebook an official group id
-    //             break;
-    //         case GameManager.GameState.PAUSED:
-    //             //pause menu
-    //             break;
-    //     }
-    // }
     
     public void OnResumeClicked()   => GameManager.Instance.TogglePause();
     public void OnSettingsClicked() => Show(UIGroupId.Settings);
