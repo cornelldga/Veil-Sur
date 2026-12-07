@@ -347,7 +347,8 @@ public class NotebookUIController : SoundEvent
 
         int count = newlyUnlockedCount;
         newlyUnlockedCount = 0;
-        ErrorNotifier.Show($"{count} question{(count == 1 ? "" : "s")} unlocked in notebook");
+        if (DialogueManager.Instance != null)
+            DialogueManager.Instance.ShowMessage($"{count} question{(count == 1 ? "" : "s")} unlocked in notebook");
     }
 
     /// <summary>Index of the page a question is shown or waiting on, or -1 if it isn't unlocked in the notebook.</summary>

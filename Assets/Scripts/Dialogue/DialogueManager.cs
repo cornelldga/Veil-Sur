@@ -55,8 +55,11 @@ public class DialogueManager : MonoBehaviour {
 
     //set so that there are no duplicates and dialogue doesn't repeat
     private HashSet<string> played = new HashSet<string>();
+    //one-off messages from ShowMessage waiting for the current dialogue to finish
+    private readonly Queue<DialogueSection> pendingMessages = new Queue<DialogueSection>();
     private int currentLine = 0; //index
     private bool isDialogueActive = false;
+    private bool isShowingMessage = false; //true while the current dialogue came from ShowMessage instead of json
     private int startedFrame = -1; //the frame a dialogue opened on, so the click that triggered it doesn't skip a line
     private bool isTyping = false; //true while the current line is still being typed out
     private float idleTime = 0f; //seconds the finished line has gone unclicked
@@ -117,6 +120,7 @@ public class DialogueManager : MonoBehaviour {
         if (jsonFile == null) return;
         levelSections = JsonConvert.DeserializeObject<Dictionary<string, DialogueSection>>(jsonFile.text);
         played.Clear();
+        pendingMessages.Clear();
         EndDialogue();
     }
 
@@ -127,18 +131,53 @@ public class DialogueManager : MonoBehaviour {
     public void StartDialogue(string sectionID) {
         if (levelSections == null) return;
         if (!levelSections.TryGetValue(sectionID, out DialogueSection section)) return;
-        if (isDialogueActive || played.Contains(sectionID)) return; //if played already then fade
+        if (played.Contains(sectionID)) return; //if played already then fade
+        if (isDialogueActive && !isShowingMessage) return;
         //add something later about if a puzzle is solved or not, if already solved then don't need to
         //bring up the dialogue even if the player hasn't seen it before
-        
+
+        //story dialogue takes over from a one-off message, which plays again afterwards
+        if (isShowingMessage) pendingMessages.Enqueue(currentSection);
+
         played.Add(sectionID); //add the sectionID to the set of already played
+        Play(section, false);
+    }
+
+    /// <summary>
+    /// Shows dialogue triggered by a script rather than json.
+    /// Waits until any already playing dialogue is complete before playing.
+    /// </summary>
+    /// <param name="lines"> the lines to show, one per click </param>
+    public void ShowMessage(params string[] lines)
+    {
+        if (lines == null || lines.Length == 0) return;
+
+        var message = new DialogueSection { lines = lines };
+        if (isDialogueActive) pendingMessages.Enqueue(message);
+        else Play(message, true);
+    }
+
+    /// <summary>
+    /// opens the dialogue box on the first line of the given section
+    /// </summary>
+    private void Play(DialogueSection section, bool isMessage)
+    {
         currentSection = section;
         currentLine = 0;
         isDialogueActive = true;
+        isShowingMessage = isMessage;
         startedFrame = Time.frameCount;
 
         ShowDialogue();
         DisplayCurrentLine();
+    }
+
+    /// <summary>
+    /// shows the next waiting one-off message, if there is one and nothing else is playing
+    /// </summary>
+    private void PlayNextMessage()
+    {
+        if (!isDialogueActive && pendingMessages.Count > 0) Play(pendingMessages.Dequeue(), true);
     }
 
     /// <summary>
@@ -169,6 +208,7 @@ public class DialogueManager : MonoBehaviour {
                 }
             }
         }
+        PlayNextMessage();
     }
 
     /// <summary>
@@ -183,6 +223,7 @@ public class DialogueManager : MonoBehaviour {
 
         if (currentLine >= currentSection.lines.Length){
             EndDialogue();
+            PlayNextMessage();
             return;
         }
 
@@ -264,6 +305,7 @@ public class DialogueManager : MonoBehaviour {
     /// </summary>
     public void CancelDialogue()
     {
+        pendingMessages.Clear();
         EndDialogue();
     }
 
@@ -273,6 +315,7 @@ public class DialogueManager : MonoBehaviour {
     private void EndDialogue()
     {
         isDialogueActive = false;
+        isShowingMessage = false;
         currentSection = null;
         HideClickPrompt();
         HideDialogue();
