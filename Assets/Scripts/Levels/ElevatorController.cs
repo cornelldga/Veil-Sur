@@ -63,8 +63,6 @@ public class ElevatorController : MonoBehaviour
     [Header("Player Placement")]
     [Tooltip("Where the Player is walked to inside the Elevator prefab. Should be where they start Levels.")]
     [SerializeField] private Transform playerStandPoint;
-    [Tooltip("Seconds it will take to walk the Player to playerStandPoint and make them face the doors")]
-    [SerializeField] private float scriptedDuration = 1.2f;
     [Tooltip("Camera pitch while standing in the elevator, in degrees. Positive looks down.")]
     [SerializeField] private float lookPitch = 15f;
 
@@ -279,35 +277,6 @@ public class ElevatorController : MonoBehaviour
     }
 
     /// <summary>
-    /// Coroutine that takes control of the Player and eases them to the stand
-    /// point, turning them to face the doors.
-    /// </summary>
-    private IEnumerator CenterPlayer()
-    {
-        FirstPersonController player = GameManager.PlayerInstance.GetComponent<FirstPersonController>();
-        player.BeginScriptedMovement();
-
-        float startYaw = player.Yaw;
-        float startPitch = player.Pitch;
-        Vector3 startPos = player.transform.position;
-        Vector3 targetPos = playerStandPoint.position;
-        float targetYaw = playerStandPoint.eulerAngles.y;
-
-        for (float t = 0f; t < scriptedDuration; t += Time.deltaTime)
-        {
-            float k = Mathf.SmoothStep(0f, 1f, t / scriptedDuration);
-
-            Vector3 dest = Vector3.Lerp(startPos, targetPos, k);
-            Vector3 delta = dest - player.transform.position;
-            delta.y = 0f;
-
-            player.GuidePlayerBy(delta, Mathf.LerpAngle(startYaw, targetYaw, k), Mathf.Lerp(startPitch, lookPitch, k));
-
-            yield return null;
-        }
-    }
-
-    /// <summary>
     /// Coroutine that runs when the Player arrives by the elevator.
     /// Places the Player where they stood in the last elevator, runs the
     /// ride, and opens the doors after doorOpenCloseDelay.
@@ -320,7 +289,6 @@ public class ElevatorController : MonoBehaviour
         Vector3 position = transform.TransformPoint(pose.position);
         float yaw = (transform.rotation * pose.rotation).eulerAngles.y;
         player.PlacePositionAt(position, yaw, lookPitch);
-        
 
         // The level's ambience already started on load. Fade out the music carried over
         // from the last level across the ride, so it's gone right as the doors open.
