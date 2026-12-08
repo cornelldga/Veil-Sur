@@ -255,7 +255,6 @@ public class ElevatorController : MonoBehaviour
             AudioManager.Instance.FadeOutMusic(musicFadeOutDuration);
         }
 
-        Coroutine scriptedCentering = StartCoroutine(CenterPlayer());
         yield return doors.Close();
         yield return effects.Play(rideDuration, true);
 
@@ -322,7 +321,6 @@ public class ElevatorController : MonoBehaviour
         float yaw = (transform.rotation * pose.rotation).eulerAngles.y;
         player.PlacePositionAt(position, yaw, lookPitch);
         
-        player.BeginScriptedMovement();
 
         // The level's ambience already started on load. Fade out the music carried over
         // from the last level across the ride, so it's gone right as the doors open.
@@ -331,7 +329,6 @@ public class ElevatorController : MonoBehaviour
         yield return effects.Play(rideDuration, false);
         yield return new WaitForSeconds(doorOpenCloseDelay);
         
-        player.EndScriptedMovement();
         arrivalInProgress = false;
         OpenDoors();
     }
